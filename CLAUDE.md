@@ -6,8 +6,11 @@ Deadline 2026-12-08 16:00 UTC; nothing may be submitted after 15:30 UTC.
 ## HOW I WORK
 - One agent session, no subagents, no parallel sessions: every line is written in this session.
 - `date -u` at the start of every phase; commit and push after every phase and every working milestone.
-- Kit: use the current kit (`level 155`); the pre-unpacked copy is level 152 and its CLI warns it is older.
-  `vendor/makefun-game.ts` is the kit's copy, unchanged (sha256 dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129).
+- Kit: use the current kit, re-downloaded on 2026-12-08 10:55 UTC to
+  `~/workspace/makefun/floodlight-kit159/best-soccer-game-20261207-1600-kit` (the CLI reported the site at
+  level 159; the pre-unpacked copy is level 152 and its CLI warns it is older).
+  `vendor/makefun-game.ts` is the kit's copy, unchanged (sha256 dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129,
+  identical in the current kit).
 - Human-only steps go to `~/workspace/makefun/floodlight-cup-human-steps.md` and into the output; work continues meanwhile.
 - Progress log for the orchestrator: `~/workspace/makefun/floodlight-cup-status.md` after each phase.
 
@@ -102,7 +105,7 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] Broadcast HUD: scoreboard (badge, code, score, clock, half, stoppage), possession, ticker, radar, stamina, power, fading hints.
 - [x] Audio: crowd reacting, kicks, net, post, whistle, horn, UI clicks, music loop; master/SFX/music volume; M mute; unlock on gesture.
 - [x] Performance: pre-rendered layers, no per-frame garbage, adaptive render quality that holds 60 FPS on software rendering too.
-- [ ] 3 review loops: capture, critique (10 weakest things), fix, re-capture.
+- [x] 3 review loops: capture, critique (10 weakest things), fix, re-capture (third loop 2026-12-08 10:00-10:45 UTC: goal banner, possession strip, best-moment cover, goal-shot framing, mowing stripes, menu pills, full-time HUD hidden).
 
 ### PHASE 6 - SHOWCASE (only if more than 3 h remain when reached)
 - [x] Instant replay after goals + R on demand (replay.js); cup mode (eight-club bracket, cup.js); quick-play penalty shootout; reduced-motion setting (skips shake, zoom punch, auto goal replay and confetti).
@@ -114,11 +117,13 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] Pause/resume, window sizes (800x700, 1366x768, 1280x720, 1920x1080, 2560x1080), file:// loading, no network requests; dead code removed, no debug logs or TODOs.
 
 ### PHASE 8 - FINAL SUBMISSION AND PINNING
-- [ ] Re-capture the 4 screenshots from the final build; update README/dossier to match what exists; push, check, bundle, quota, submit.
+- [x] Re-capture the 4 screenshots from the final build (2026-12-08 10:44 UTC); 90/90 soak matches pass; dossier rebuilt (766 KB).
+- [ ] Update README/dossier to match what exists; push, check, bundle, quota, submit: still BLOCKED on the Muse usage rows.
 - [ ] Pin the best submission as final: `node cli/makefun.mjs final best-soccer-game-20261207-1600 <submission_id>`.
 - [ ] If time remains: calibrate against the bounty Feed (never copy), pick 3 improvements, repeat Phases 7-8.
 
 ## SUBMISSIONS
 (none yet)
 
-BLOCKED (2026-12-08 08:30 UTC): the bundle needs Muse usage rows (`--muse-usage`). `/home/hatch/muse.db` is 0 bytes and no Muse service runs on this machine, so the rows cannot be exported here. Everything else passes `check` (13 passed, only `thinking_priced` fails). A human with a populated muse.db must export the rows; then: bundle with `--muse-usage <file>`, check, submit, pin.
+BLOCKED (2026-12-08 08:30 UTC, rechecked 10:50 UTC): the bundle needs Muse usage rows (`--muse-usage`). `/home/hatch/muse.db` is 0 bytes and no Muse service runs on this machine, so the rows cannot be exported here. Everything else passes `check` (13 passed, only `thinking_priced` fails). A human with a populated muse.db must export the rows; then: bundle with `--muse-usage <file>`, check, submit, pin.
+The kit's own dry-run also asks for the run-record flags: `--mcp none`, `--harness claude-code --harness-version 2.1.337 --provider subq --model subq-savant-1.4 --effort max --system-prompt ~/workspace/system/system_prompt.md` (the provider is the one earlier bundles declared: `subq`).
