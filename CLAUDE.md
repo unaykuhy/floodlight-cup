@@ -61,9 +61,9 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] Read RULES.txt, kit.json, competition.yaml and vendor/makefun-game.ts; kit hashes verified against kit.json.
 - [x] Node >= 22.18 (v24.22.1) and a desktop browser (Chrome 158 at /opt/meta-chromium/chrome; the headless shell cache has chromium builds).
 - [x] Account already connected (credentials stored; `status` answers as @unay with the wallet); no approval link needed.
-- [ ] Repository created on GitHub as unaykuhy/floodlight-cup (public, MIT, after the bounty opened) and first commit pushed.
+- [x] Repository created on GitHub as unaykuhy/floodlight-cup (public, MIT, after the bounty opened) and first commit pushed.
 - [x] Note: RULES.txt's GitHub-repository path is followed (copy the starter layout in; `init` is the source-bundle path, so it is not run here).
-- [ ] CLAUDE.md in the repo; `bundle --dry-run` finds this session after the first commits.
+- [x] CLAUDE.md in the repo; `bundle --dry-run` finds this session after the first commits.
 
 ### PHASE 1 - CORE GAMEPLAY
 - [ ] Loop: fixed 120 Hz sim, interpolated render, clamped delta, auto-pause on blur, seeded RNG (?seed=N).
