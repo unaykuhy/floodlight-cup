@@ -104,9 +104,4 @@
       ],
     },
   ];
-
-  FC.clubById = function (id) {
-    for (const c of FC.clubs) if (c.id === id) return c;
-    return FC.clubs[0];
-  };
 }(window.FC = window.FC || {}));

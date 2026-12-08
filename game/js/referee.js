@@ -45,15 +45,5 @@
     return { foul: true, card, penalty, severity, reason, victim, tackler };
   };
 
-  // A foul off the ball (a shove while the ball is elsewhere).
-  Referee.reviewShove = function (match, offender, victim) {
-    if (match.rng() > 0.35) return null;
-    return {
-      foul: true, card: null, severity: 0.4,
-      penalty: FC.pitch.inPenaltyBox(victim.x, victim.y, victim.team.dir),
-      reason: 'shove', victim, tackler: offender,
-    };
-  };
-
   FC.referee = Referee;
 }(window.FC = window.FC || {}));

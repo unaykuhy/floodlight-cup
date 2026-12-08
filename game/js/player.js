@@ -155,12 +155,6 @@
   Player.isDiving = (p) => p.diveTime > 0;
   Player.canAct = (p) => p.slideTime <= 0 && p.diveTime <= 0 && p.recovery <= 0 && p.stunned <= 0;
 
-  // Foot position: a little ahead of the body centre, used for kicks.
-  Player.foot = function (p, distance) {
-    const d = distance || 0.55;
-    return { x: p.x + Math.cos(p.facing) * d, y: p.y + Math.sin(p.facing) * d };
-  };
-
   // Push overlapping bodies apart so players never stand inside each other.
   Player.resolveCollisions = function (players) {
     const r2 = (C.radius * 2) * (C.radius * 2);

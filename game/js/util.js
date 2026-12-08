@@ -64,12 +64,6 @@
     return rng;
   };
 
-  U.hashString = function (s) {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  };
-
   // --- easing ---
   U.easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
   U.easeInCubic = (t) => t * t * t;
@@ -99,13 +93,6 @@
   U.rgba = function (hex, a) {
     const c = U.hexToRgb(hex);
     return `rgba(${c.r},${c.g},${c.b},${a})`;
-  };
-  U.mixColor = function (a, b, t) {
-    const ca = U.hexToRgb(a), cb = U.hexToRgb(b);
-    const r = Math.round(U.lerp(ca.r, cb.r, t));
-    const g = Math.round(U.lerp(ca.g, cb.g, t));
-    const bl = Math.round(U.lerp(ca.b, cb.b, t));
-    return `rgb(${r},${g},${bl})`;
   };
   U.shade = function (hex, amount) {
     const c = U.hexToRgb(hex);

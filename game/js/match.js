@@ -567,20 +567,6 @@
       }
     };
 
-    match.penaltyOutcome = function () {
-      const ball = this.ball;
-      const r = this.restart;
-      if (!r) return null;
-      const side = r.team.dir;
-      // Saved: the keeper got a hand to it.
-      const keeper = r.penalty.keeper;
-      if (keeper && Math.hypot(keeper.x - ball.x, keeper.y - ball.y) < 1.15 && ball.z < 2.4) return 'save';
-      if (side * ball.x > HALF_L - BC.radius && Math.abs(ball.y) < P.goalWidth / 2 && ball.z < P.goalHeight) return 'goal';
-      if (Math.abs(ball.x) > HALF_L + 0.5 || Math.abs(ball.y) > HALF_W) return 'miss';
-      if (ball.postFlash > 0.5) return 'miss';
-      return null;
-    };
-
     match.resolvePenalty = function (outcome) {
       const r = this.restart;
       const team = r.team;

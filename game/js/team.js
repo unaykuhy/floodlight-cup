@@ -73,11 +73,6 @@
     };
   };
 
-  // Keeper is the first squad entry whose role is GK (always index 0 in the data).
-  FC.keeperOf = function (team) {
-    return team.players.find((p) => p.role === 'GK') || team.players[0];
-  };
-
   FC.otherTeam = function (team) {
     return team.match ? (team.match.teams[0] === team ? team.match.teams[1] : team.match.teams[0]) : null;
   };

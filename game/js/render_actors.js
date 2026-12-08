@@ -413,6 +413,5 @@
     fx.draw(ctx, cam);
   };
 
-  RA.drawBallOnly = function (ctx, cam, ball, time) { drawBall(ctx, cam, ball, time); };
   FC.renderActors = RA;
 }(window.FC = window.FC || {}));

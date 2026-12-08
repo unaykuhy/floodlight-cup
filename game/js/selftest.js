@@ -37,7 +37,9 @@
         match.players.forEach((p, i) => {
           if (!isFinite(p.x + p.y)) { problems.push('player NaN: ' + p.name); return; }
           const moved = Math.hypot(p.x - lastPos[i].x, p.y - lastPos[i].y);
-          if (p.role !== 'GK' && moved < 0.002) stuck[i] += dt; else stuck[i] = 0;
+          // Only live play counts: players stand still by design at restarts,
+          // celebrations and half time.
+          if (match.state === 'PLAY' && p.role !== 'GK' && moved < 0.002) stuck[i] += dt; else stuck[i] = 0;
           lastPos[i] = { x: p.x, y: p.y };
           if (stuck[i] > 5) { problems.push('player stuck > 5s: ' + p.name); stuck[i] = 0; }
         });

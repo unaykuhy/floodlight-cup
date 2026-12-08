@@ -49,12 +49,15 @@
     let w = winW, h = w / aspect;
     if (h > winH) { h = winH; w = h * aspect; }
     app.cssWidth = w; app.cssHeight = h;
-    app.dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // Render at the CSS size times the device pixel ratio (capped at 2x the
+    // logical size for fill rate), drawing in the fixed 1280x720 logical space.
+    app.scale = Math.min(2, (w * dpr) / V.width);
     c.style.width = w + 'px';
     c.style.height = h + 'px';
-    c.width = Math.round(V.width * app.dpr);
-    c.height = Math.round(V.height * app.dpr);
-    app.ctx.setTransform(app.dpr, 0, 0, app.dpr, 0, 0);
+    c.width = Math.round(V.width * app.scale);
+    c.height = Math.round(V.height * app.scale);
+    app.ctx.setTransform(app.scale, 0, 0, app.scale, 0, 0);
   }
 
   // ------------------------------------------------------------- match flow ---
@@ -357,7 +360,7 @@
       match.startMatch();
       let guard = 0;
       while (match.state !== 'GOAL' && guard++ < 120 * 240) match.step(SIM.dt);
-      runSteps(match, 40);
+      runSteps(match, 150);
       FC.ui.screen = null;
       app.frozen = true;
       return;
