@@ -113,7 +113,7 @@
   // Spectators as small silhouettes (shoulders + head) grouped in colour blocks,
   // with stair aisles, tier lips and the odd flag: it should read as a crowd of
   // people rather than noise when the stand is stretched across the screen.
-  function buildCrowd(width, height, tiers) {
+  function buildCrowd(width, height, tiers, perspective) {
     const cv = document.createElement('canvas');
     cv.width = width; cv.height = height;
     const g = cv.getContext('2d');
@@ -127,14 +127,20 @@
 
     tiers = tiers || 3;
     const tierH = height / tiers;
-    const seatW = 8, rowH = 11;
     for (let tier = 0; tier < tiers; tier++) {
       const y0 = tier * tierH;
       let blockHue = Math.floor(rng() * COL.crowd.length);
-      for (let y = y0 + 5; y < y0 + tierH - 6; y += rowH) {
+      let y = y0 + 5;
+      while (y < y0 + tierH - 6) {
+        const depth = (y - y0) / tierH; // 0 at the back of the tier, 1 at its front
+        // On the tall side texture, rows pack tighter and figures shrink with
+        // distance, so the stand reads as receding instead of as wallpaper.
+        const rowH = perspective ? 6 + depth * 7 : 11;
+        const seatW = perspective ? 5.5 + depth * 3.5 : 8;
+        const figW = perspective ? 3.4 + depth * 1.6 : 4.6;
+        y += rowH;
         if (rng() < 0.07) continue; // an empty row now and then
         if (rng() < 0.25) blockHue = Math.floor(rng() * COL.crowd.length);
-        const depth = (y - y0) / tierH; // 0 at the back of the tier, 1 at its front
         for (let x = 0; x < width; x += seatW) {
           if (x % 176 < 8) continue; // stair aisles
           if (rng() < 0.13) continue; // empty seats
@@ -142,9 +148,9 @@
           const hue = (blockHue + block + (rng() < 0.07 ? 1 : 0)) % COL.crowd.length;
           g.fillStyle = U.rgba(COL.crowd[hue], 0.3 + depth * 0.45 + rng() * 0.18);
           const jx = x + rng.range(-0.6, 0.6);
-          g.fillRect(jx, y, 4.6, 4.2); // shoulders
+          g.fillRect(jx, y, figW, figW * 0.9); // shoulders
           g.beginPath();
-          g.arc(jx + 2.3, y - 1.3, 1.5, 0, Math.PI * 2); // head
+          g.arc(jx + figW / 2, y - figW * 0.28, figW * 0.33, 0, Math.PI * 2); // head
           g.fill();
         }
       }
@@ -199,7 +205,7 @@
     // A tall texture for the stands behind the goal lines, which can fill the
     // whole screen height when the camera pushes in: tiling the short one would
     // show its seams.
-    sideCrowdCanvas = buildCrowd(512, 720, 7);
+    sideCrowdCanvas = buildCrowd(1024, 720, 7, true);
   };
 
   // ------------------------------------------------------------- stadium -----

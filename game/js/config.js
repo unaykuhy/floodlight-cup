@@ -85,7 +85,9 @@
     // Camera: metres per second, pixels per metre and the oblique squash.
     camera: {
       modes: [
-        { name: 'Broadcast', oblique: 0.62, zoom: 9.6, zoomMin: 8.6, zoomMax: 11.4, lookAhead: 0.34, height: 1.0 },
+        // Broadcast is the close follow camera you play in; Wide pulls back to
+        // the whole pitch (both goals); Tactical goes high and flat to read shape.
+        { name: 'Broadcast', oblique: 0.62, zoom: 14.5, zoomMin: 13, zoomMax: 17, lookAhead: 0.34, height: 1.0 },
         { name: 'Wide',      oblique: 0.52, zoom: 11.4, zoomMin: 11.4, zoomMax: 11.4, lookAhead: 0.1, height: 1.0 },
         { name: 'Tactical',  oblique: 0.86, zoom: 8.4, zoomMin: 7.6, zoomMax: 9.4, lookAhead: 0.28, height: 1.0 },
       ],

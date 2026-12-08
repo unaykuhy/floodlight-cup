@@ -352,6 +352,59 @@
     ctx.restore();
   };
 
+  // ----------------------------------------------------------------- intro ---
+  // The pre-match bumper: both clubs slide in with their badge, name, code and
+  // formation, then the band lifts away.
+  HUD.drawIntro = function (ctx, match) {
+    if (match.state !== 'INTRO') return;
+    const dur = FC.config.match.introSeconds;
+    const t = U.clamp(match.stateTime / dur, 0, 1);
+    const slide = U.easeOutCubic(Math.min(1, t / 0.32));
+    const alpha = t > 0.82 ? U.clamp(1 - (t - 0.82) / 0.18, 0, 1) : 1;
+    const home = match.teams[0], away = match.teams[1];
+    const y0 = 262, bandH = 118, cy = y0 + 50;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Band with a glow of each club's colour at its end.
+    const band = ctx.createLinearGradient(0, 0, V.width, 0);
+    band.addColorStop(0, U.rgba(home.club.primary, 0.5));
+    band.addColorStop(0.3, 'rgba(6,10,16,0.82)');
+    band.addColorStop(0.7, 'rgba(6,10,16,0.82)');
+    band.addColorStop(1, U.rgba(away.club.primary, 0.5));
+    ctx.fillStyle = band;
+    ctx.fillRect(0, y0, V.width, bandH);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillRect(0, y0, V.width, 1.5);
+    ctx.fillRect(0, y0 + bandH - 1.5, V.width, 1.5);
+
+    const side = (club, sx, dir, formation) => {
+      const x = sx + (1 - slide) * dir * 180;
+      HUD.drawBadge(ctx, club, x, cy - 4, 52);
+      U.text(ctx, club.name.toUpperCase(), x + dir * 38, cy - 12, {
+        font: '900 21px system-ui, sans-serif', fill: '#fff', align: dir > 0 ? 'left' : 'right',
+        baseline: 'middle', stroke: 'rgba(0,0,0,0.5)', strokeWidth: 5,
+      });
+      U.text(ctx, club.code + '   ·   ' + formation, x + dir * 38, cy + 13, {
+        font: '700 12px system-ui, sans-serif', fill: COL.accent, align: dir > 0 ? 'left' : 'right', baseline: 'middle',
+      });
+    };
+    side(home.club, 250, 1, match.teams[0].formation);
+    side(away.club, V.width - 250, -1, match.teams[1].formation);
+
+    // Centre mark.
+    const pulse = 1 + Math.sin(match.stateTime * 9) * 0.05;
+    ctx.save();
+    ctx.translate(V.width / 2, cy - 8);
+    ctx.scale(pulse, pulse);
+    U.text(ctx, 'VS', 0, 0, { font: '900 30px system-ui, sans-serif', fill: COL.accent, align: 'center', baseline: 'middle', stroke: 'rgba(0,0,0,0.55)', strokeWidth: 6 });
+    ctx.restore();
+    U.text(ctx, 'KICK OFF', V.width / 2, cy + 17, {
+      font: '800 11px system-ui, sans-serif', fill: 'rgba(255,255,255,0.65)', align: 'center', baseline: 'middle',
+    });
+    ctx.restore();
+  };
+
   HUD.draw = function (ctx, match, time, hintsAlpha) {
     if (match.shootout) HUD.drawShootout(ctx, match);
     else HUD.drawScoreboard(ctx, match);
@@ -362,6 +415,7 @@
     HUD.drawRestartPrompt(ctx, match);
     HUD.drawGoalBanner(ctx, match, time);
     HUD.drawCardBanner(ctx, match);
+    HUD.drawIntro(ctx, match);
   };
 
   FC.hud = HUD;
