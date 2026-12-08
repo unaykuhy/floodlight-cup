@@ -209,14 +209,17 @@
     // between the ball and the middle of the goal.
     const near = distBall < 24;
     const wantY = U.clamp(ball.y * (near ? 0.8 : 0.4), -PITCH.goalWidth / 2 - 1.2, PITCH.goalWidth / 2 + 1.2);
-    const wantX = goal.x + side * (near ? 0.45 : 1.6);
+    // Cutting the angle is a skill: the sharper the level, the further out the
+    // keeper comes, but he never stands behind his own line.
+    const comeOut = (near ? 0.45 : 1.6) * (level.keeper || 1);
+    const wantX = goal.x - side * comeOut;
     let target = { x: wantX, y: wantY };
 
     // Rush out for a loose ball in the box.
     const closest = match.closestPlayerToBall(team, true);
     const ownClosest = closest && closest.player === p;
     if (distBall < 7 && Math.abs(ball.x - goal.x) < PITCH.penaltyBoxDepth && ball.z < 1.6 && ownClosest && !match.ballOwner) {
-      target = { x: ball.x - side * 0.5, y: ball.y };
+      target = { x: ball.x + side * 0.5, y: ball.y };
     }
 
     // Shot incoming: predict where it crosses the goal line and dive if needed.
@@ -228,11 +231,12 @@
         const zAt = ball.z + ball.vz * t - 0.5 * 9.81 * t * t;
         if (Math.abs(yAt) < PITCH.goalWidth / 2 + 1.5 && zAt < PITCH.goalHeight + 0.6) {
           const reach = Math.abs(yAt - p.y);
-          if (reach < 4.4 && reach > 0.5 && FC.Player.canAct(p)) {
+          const diveReach = 4.4 * (level.keeper || 1);
+          if (reach < diveReach && reach > 0.5 && FC.Player.canAct(p)) {
             const dir = { x: U.clamp((ball.x - p.x) * 0.25, -1, 1), y: Math.sign(yAt - p.y) || 0 };
             FC.Player.startDive(p, dir);
           } else {
-            target = { x: goal.x + side * 1.0, y: yAt };
+            target = { x: goal.x - side * 1.0, y: yAt };
           }
         }
       }

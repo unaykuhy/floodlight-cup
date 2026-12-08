@@ -127,9 +127,11 @@
     },
 
     // AI difficulty: reaction times in seconds, error in metres/radians.
+    // keeper scales how far the goalkeeper comes off his line and how far he
+    // dives: 0.3 keeps Easy beatable, 1 is a full keeper, above that is sharper.
     ai: {
       levels: {
-        Easy:   { reaction: 0.34, passError: 0.16, shotError: 0.20, pressAggro: 0.72, support: 0.8, keeper: 0.82 },
+        Easy:   { reaction: 0.34, passError: 0.16, shotError: 0.20, pressAggro: 0.72, support: 0.8, keeper: 0.3 },
         Normal: { reaction: 0.20, passError: 0.09, shotError: 0.11, pressAggro: 1.0, support: 1.0, keeper: 1.0 },
         Hard:   { reaction: 0.11, passError: 0.045, shotError: 0.055, pressAggro: 1.22, support: 1.12, keeper: 1.12 },
       },

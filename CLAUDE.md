@@ -115,6 +115,7 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] selftest.js: 30 seeded AI-vs-AI matches per difficulty at high speed; fail on exceptions/console errors, NaN, no full time, ball dead >10 s, player stuck >5 s, implausible stats; fix root causes (90/90 pass).
 - [x] Human-style playthrough in the browser (menu -> setup -> kickoff -> movement -> on-ball actions -> pause -> resume), driven over CDP.
 - [x] Pause/resume, window sizes (800x700, 1366x768, 1280x720, 1920x1080, 2560x1080), file:// loading, no network requests; dead code removed, no debug logs or TODOs.
+- [x] Keeper positioning fixed (2026-12-08 11:45 UTC): keepers stood behind their own goal line because of a sign error; the level's keeper skill now scales how far they come out and dive. 90/90 soak still passes and the screenshots were re-captured.
 
 ### PHASE 8 - FINAL SUBMISSION AND PINNING
 - [x] Re-capture the 4 screenshots from the final build (2026-12-08 10:44 UTC); 90/90 soak matches pass; dossier rebuilt (766 KB).
@@ -125,5 +126,5 @@ screenshots/                     4 real renders of the game, first by name the c
 ## SUBMISSIONS
 (none yet)
 
-BLOCKED (2026-12-08 08:30 UTC, rechecked 10:50 UTC): the bundle needs Muse usage rows (`--muse-usage`). `/home/hatch/muse.db` is 0 bytes and no Muse service runs on this machine, so the rows cannot be exported here. Everything else passes `check` (13 passed, only `thinking_priced` fails). A human with a populated muse.db must export the rows; then: bundle with `--muse-usage <file>`, check, submit, pin.
+BLOCKED (2026-12-08 08:30 UTC, rechecked 10:50 and 11:00 UTC): the bundle needs Muse usage rows (`--muse-usage`). `/home/hatch/muse.db` is 0 bytes and no Muse service runs on this machine, so the rows cannot be exported here. Everything else passes `check` (13 passed, only `thinking_priced` fails). A human with a populated muse.db must export the rows; then: bundle with `--muse-usage <file>`, check, submit, pin.
 The kit's own dry-run also asks for the run-record flags: `--mcp none`, `--harness claude-code --harness-version 2.1.337 --provider subq --model subq-savant-1.4 --effort max --system-prompt ~/workspace/system/system_prompt.md` (the provider is the one earlier bundles declared: `subq`).
