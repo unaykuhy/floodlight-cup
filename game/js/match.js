@@ -511,9 +511,8 @@
           if (FC.input.down('KeyD') || FC.input.down('ArrowRight')) pen.aim += dt * 1.2;
           pen.aim = U.clamp(pen.aim, -1.4, 1.4);
           if (FC.input.down('KeyK') || FC.input.mouseDown()) pen.power = U.clamp(pen.power + dt * 0.9, 0.15, 1);
-          if (FC.input.pressed('KeyJ') || (FC.input.released('KeyK')) || FC.input.clicked()) {
-            if (FC.input.pressed('KeyJ')) { pen.power = 0.65; this.startPenaltyKick(); }
-          }
+          if (FC.input.pressed('KeyJ')) { pen.power = 0.65; this.startPenaltyKick(); }
+          else if (FC.input.released('KeyK') || FC.input.clicked()) this.startPenaltyKick();
           if (pen.phase !== 'aim') return;
           pen.timer = 0;
         } else {
@@ -614,7 +613,7 @@
       const team = this.teams[side];
       this.setupRestart('penalty', team, { x: team.dir * (HALF_L - P.penaltySpot), y: 0 });
       this.restart.shootout = true;
-      this.restart.penalty.phase = this.humanTeam === side ? 'aim' : 'aim';
+      this.restart.penalty.phase = 'aim';
       this.restart.penalty.timer = 0;
       this.state = 'SHOOTOUT';
     };
