@@ -130,7 +130,8 @@
     // window is about half a minute of real play.
     const events = match.ticker.filter((e) => match.clock - e.time < 900).slice(-3);
     if (!events.length) return;
-    let y = V.height - 110;
+    // Bottom centre, above nothing: the radar and the hints sit in the corners.
+    let y = V.height - 44;
     ctx.save();
     for (let i = events.length - 1; i >= 0; i--) {
       const e = events[i];
@@ -192,7 +193,8 @@
   HUD.drawPlayerMeters = function (ctx, match) {
     const p = match.controlled;
     if (!p || match.humanTeam == null) return;
-    const x = 20, y = V.height - 128;
+    // Stacked just above the radar in the bottom-left corner.
+    const x = 20, y = V.height - 116 - 40;
     const w = 148;
     ctx.save();
     // Stamina.
@@ -227,17 +229,22 @@
 
   // ----------------------------------------------------------------- hints ---
   const HINTS = [
-    'WASD / arrows  move        Shift  sprint',
-    'J  pass / tackle      K  shoot / slide (hold to charge)',
-    'L  lob / through      Q  switch player      V  camera',
-    'Mouse aims. Esc pauses. M mutes.',
+    'WASD / arrows  move     Shift  sprint',
+    'J  pass / tackle     K  shoot / slide',
+    'L  lob / through     Q  switch player',
+    'V  camera     Esc  pause     M  mute',
+    'Mouse aims: click shoots, right click passes',
   ];
+  const HINT_FONT = '600 11px ui-monospace, Menlo, monospace';
 
   HUD.drawHints = function (ctx, match, alpha) {
     if (alpha <= 0.01) return;
     ctx.save();
     ctx.globalAlpha = alpha;
-    const w = 340;
+    ctx.font = HINT_FONT;
+    let textWidth = 0;
+    for (const line of HINTS) textWidth = Math.max(textWidth, ctx.measureText(line).width);
+    const w = Math.ceil(textWidth) + 28;
     const h = HINTS.length * 18 + 16;
     const x = V.width - w - 20, y = V.height - h - 20;
     U.roundRect(ctx, x, y, w, h, 7);
@@ -246,7 +253,7 @@
     ctx.strokeStyle = COL.hudEdge;
     ctx.stroke();
     HINTS.forEach((line, i) => {
-      U.text(ctx, line, x + 14, y + 20 + i * 18, { font: '600 11px ui-monospace, Menlo, monospace', fill: i === 0 ? COL.hudText : COL.hudDim });
+      U.text(ctx, line, x + 14, y + 20 + i * 18, { font: HINT_FONT, fill: i === 0 ? COL.hudText : COL.hudDim });
     });
     ctx.restore();
   };
