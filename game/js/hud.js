@@ -128,7 +128,13 @@
   HUD.drawTicker = function (ctx, match, time) {
     // Only recent events: the clock is the accelerated match clock, so this
     // window is about half a minute of real play.
-    const events = match.ticker.filter((e) => match.clock - e.time < 900).slice(-3);
+    const recent = match.ticker.filter((e) => match.clock - e.time < 900);
+    // The same line can be logged twice (a shot, then the goal it became):
+    // keep only the newest of each exact text.
+    const events = [];
+    for (let i = recent.length - 1; i >= 0 && events.length < 3; i--) {
+      if (!events.some((e) => e.text === recent[i].text)) events.unshift(recent[i]);
+    }
     if (!events.length) return;
     // Bottom centre, above nothing: the radar and the hints sit in the corners.
     let y = V.height - 44;
@@ -181,9 +187,15 @@
       const rp = radarPoint(p.x, p.y, cx, cy, w - 20, h - 16);
       ctx.fillStyle = p.team.club.primary;
       ctx.beginPath(); ctx.arc(rp.x, rp.y, p.controlled ? 3.4 : 2.1, 0, Math.PI * 2); ctx.fill();
-      if (p.controlled) { ctx.strokeStyle = '#f5c542'; ctx.lineWidth = 1.4; ctx.stroke(); }
+      // A faint outline keeps dark kits readable on the dark panel.
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+      if (p.controlled) { ctx.strokeStyle = '#f5c542'; ctx.lineWidth = 1.6; ctx.stroke(); }
     }
     const bp = radarPoint(match.ball.x, match.ball.y, cx, cy, w - 20, h - 16);
+    ctx.fillStyle = '#0a0e14';
+    ctx.beginPath(); ctx.arc(bp.x, bp.y, 3.4, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.arc(bp.x, bp.y, 2.4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();

@@ -252,6 +252,17 @@
     ctx.fillStyle = wash;
     ctx.fillRect(left - sideStandW, top - standH, (right - left) + sideStandW * 2, standH);
     drawCameraFlashes(ctx, left - sideStandW, top - standH, (right - left) + sideStandW * 2, standH, time, 1);
+    // Tier lip: a dark walkway with a lit edge splits the stand into two decks.
+    const tierY = top - standH * 0.55;
+    ctx.fillStyle = 'rgba(4,7,11,0.55)';
+    ctx.fillRect(left - sideStandW, tierY, (right - left) + sideStandW * 2, 6);
+    ctx.fillStyle = 'rgba(190,200,210,0.16)';
+    ctx.fillRect(left - sideStandW, tierY, (right - left) + sideStandW * 2, 1);
+    // Front railing along the touchline edge.
+    ctx.fillStyle = 'rgba(8,11,15,0.9)';
+    ctx.fillRect(left - sideStandW, top - 2, (right - left) + sideStandW * 2, 4);
+    ctx.fillStyle = 'rgba(200,210,220,0.4)';
+    ctx.fillRect(left - sideStandW, top - 2, (right - left) + sideStandW * 2, 1);
     // Roof shadow.
     const roof = ctx.createLinearGradient(0, top - standH, 0, top - standH + 26);
     roof.addColorStop(0, 'rgba(0,0,0,0.85)');
@@ -283,6 +294,8 @@
     nearShadow.addColorStop(1, 'rgba(0,0,0,0.9)');
     ctx.fillStyle = nearShadow;
     ctx.fillRect(left - sideStandW, bottom, (right - left) + sideStandW * 2, bottomH);
+    ctx.fillStyle = 'rgba(200,210,220,0.22)';
+    ctx.fillRect(left - sideStandW, bottom, (right - left) + sideStandW * 2, 1);
     ctx.restore();
 
     // --- side stands ---
@@ -316,6 +329,13 @@
       sideShade.addColorStop(1, 'rgba(0,0,0,0.7)');
       ctx.fillStyle = sideShade;
       ctx.fillRect(sx, sy, sw, sh);
+      // Tier lip and the railing along the goal-line edge.
+      ctx.fillStyle = 'rgba(4,7,11,0.5)';
+      ctx.fillRect(sx, sy + sh * 0.45, sw, 5);
+      ctx.fillStyle = 'rgba(190,200,210,0.14)';
+      ctx.fillRect(sx, sy + sh * 0.45, sw, 1);
+      ctx.fillStyle = 'rgba(200,210,220,0.3)';
+      ctx.fillRect(edgeX + side * 2, sy, 1, sh);
       ctx.restore();
       // Roof line.
       ctx.fillStyle = '#05090d';
