@@ -374,7 +374,14 @@
         const target = FC.anchorPosition(p.team, p.member);
         const homeGoal = -p.team.dir * HALF_L;
         let x = target.x, y = target.y;
-        if (kind === 'penalty' && p.team !== team) {
+        if (kind === 'penalty' && this.shootout && p.role !== 'GK') {
+          // In a shootout everyone but the taker waits arm in arm near the
+          // halfway line, each team on its own side of it.
+          const waiting = this.players.filter((q) => q.role !== 'GK' && q !== taker);
+          const row = waiting.indexOf(p);
+          x = p.team === team ? -2.5 : 2.5;
+          y = U.clamp((row - (waiting.length - 1) / 2) * 3, -15, 15);
+        } else if (kind === 'penalty' && p.team !== team) {
           // Defenders wait outside the box and behind the ball for a penalty.
           x = -p.team.dir * (HALF_L - P.penaltyBoxDepth - 2.5);
           y = U.clamp(target.y * 0.5, -P.penaltyBoxWidth / 2, P.penaltyBoxWidth / 2);
@@ -497,7 +504,9 @@
         if (this.humanTeam === r.team.side) {
           // Human aim: mouse x offset or A/D, power with hold.
           const mouse = FC.input.mouse();
-          pen.aim = this.camera ? U.clamp((this.camera.screenToWorld(mouse.x, mouse.y).y) / (P.goalWidth / 2 + 1.2), -1, 1) : 0;
+          if (mouse.inside !== false) {
+            pen.aim = this.camera ? U.clamp((this.camera.screenToWorld(mouse.x, mouse.y).y) / (P.goalWidth / 2 + 1.2), -1, 1) : 0;
+          }
           if (FC.input.down('KeyA') || FC.input.down('ArrowLeft')) pen.aim -= dt * 1.2;
           if (FC.input.down('KeyD') || FC.input.down('ArrowRight')) pen.aim += dt * 1.2;
           pen.aim = U.clamp(pen.aim, -1.4, 1.4);
@@ -603,7 +612,7 @@
       if (!so || so.done) return;
       const side = so.turn % 2;
       const team = this.teams[side];
-      this.setupRestart('penalty', team, { x: -team.dir * (HALF_L - P.penaltySpot), y: 0 });
+      this.setupRestart('penalty', team, { x: team.dir * (HALF_L - P.penaltySpot), y: 0 });
       this.restart.shootout = true;
       this.restart.penalty.phase = this.humanTeam === side ? 'aim' : 'aim';
       this.restart.penalty.timer = 0;
@@ -1133,7 +1142,7 @@
       } else if (name === 'corner') {
         this.setupRestart('corner', this.teams[0], { x: HALF_L, y: -HALF_W });
       } else if (name === 'penalty') {
-        this.setupRestart('penalty', this.teams[0], { x: -this.teams[0].dir * (HALF_L - P.penaltySpot), y: 0 });
+        this.setupRestart('penalty', this.teams[0], { x: this.teams[0].dir * (HALF_L - P.penaltySpot), y: 0 });
       }
     };
 

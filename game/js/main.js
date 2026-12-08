@@ -191,6 +191,13 @@
 
   function restartMatch() {
     startMatch(app.lastMatchOptions);
+    if (app.lastMatchOptions && app.lastMatchOptions.shootout) app.match.startShootout();
+  }
+
+  // Quick play: a penalty shootout on its own, no match before it.
+  function startShootout() {
+    startMatch({ humanSide: 0, shootout: true });
+    app.match.startShootout();
   }
 
   function toMenu() {
@@ -211,6 +218,7 @@
   }
 
   app.startMatch = startMatch;
+  app.startShootout = startShootout;
   app.resume = resume;
   app.restartMatch = restartMatch;
   app.toMenu = toMenu;

@@ -80,6 +80,7 @@
     UI.screen = 'main';
     setItems([
       { label: 'Play Match', action: (app) => UI.openSetup(app) },
+      { label: 'Penalty Shootout', action: (app) => app.startShootout() },
       { label: 'Settings', action: (app) => UI.openSettings(app) },
       { label: 'How to Play', action: (app) => UI.openControls(app) },
     ]);
@@ -154,7 +155,15 @@
   };
 
   // ------------------------------------------------------------- input ------
+  // A match screen can outlive its match (a menu opened while the match ended,
+  // or a quit to the menu). Fall back to the main menu instead of reading it.
+  function matchScreenOrphaned(app) {
+    const s = UI.screen;
+    return (s === 'pause' || s === 'halftime' || s === 'fulltime') && !app.match;
+  }
+
   UI.update = function (app) {
+    if (matchScreenOrphaned(app)) { UI.openMain(); return; }
     const input = FC.input;
     if (input.consume('ArrowUp') || input.consume('KeyW') || input.consume('KeyW')) UI.index = (UI.index - 1 + UI.items.length) % UI.items.length;
     if (input.consume('ArrowDown') || input.consume('KeyS')) UI.index = (UI.index + 1) % UI.items.length;
@@ -400,6 +409,7 @@
   }
 
   UI.draw = function (ctx, app, time) {
+    if (matchScreenOrphaned(app)) return;
     const screen = UI.screen;
     if (screen === 'main') {
       drawAttractBackdrop(ctx, app, time);
