@@ -1,0 +1,491 @@
+// render_pitch.js - the floodlit night stadium: sky, stands with an animated
+// crowd, floodlight towers and light cones, the pre-rendered pitch with mowing
+// stripes and crisp markings, advertising boards, corner flags, the goals with
+// posts, crossbar and mesh nets, and the closing vignette.
+
+(function (FC) {
+  'use strict';
+
+  const U = FC.util;
+  const P = FC.config.pitch;
+  const COL = FC.config.colours;
+  const HALF_L = P.length / 2;
+  const HALF_W = P.width / 2;
+
+  const PR = {};
+  let groundCanvas = null;
+  let crowdCanvas = null;
+  let crowdSeed = 12345;
+
+  // ------------------------------------------------------------- ground ------
+  function buildGround() {
+    const scale = 8;                    // pixels per metre in the pre-render
+    const margin = 9;
+    const wM = P.length + margin * 2;
+    const hM = P.width + margin * 2;
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(wM * scale);
+    cv.height = Math.round(hM * scale);
+    const g = cv.getContext('2d');
+    g.translate(cv.width / 2, cv.height / 2);
+    g.scale(scale, scale);
+    const rng = U.makeRng(4242);
+
+    // Base grass.
+    const grassGrad = g.createLinearGradient(0, -HALF_W - margin, 0, HALF_W + margin);
+    grassGrad.addColorStop(0, '#17642e');
+    grassGrad.addColorStop(0.5, '#1c7236');
+    grassGrad.addColorStop(1, '#155a29');
+    g.fillStyle = grassGrad;
+    g.fillRect(-wM / 2, -hM / 2, wM, hM);
+
+    // Mowing stripes across the length.
+    const stripe = 5.25;
+    for (let i = 0; i < 20; i++) {
+      const x0 = -HALF_L + i * stripe;
+      if (x0 > HALF_L) break;
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)';
+      g.fillRect(x0, -hM / 2, Math.min(stripe, HALF_L - x0), hM);
+    }
+
+    // Worn goalmouths and centre.
+    for (const side of [-1, 1]) {
+      const grad = g.createRadialGradient(side * (HALF_L - 3), 0, 1, side * (HALF_L - 3), 0, 14);
+      grad.addColorStop(0, 'rgba(120,96,48,0.35)');
+      grad.addColorStop(1, 'rgba(120,96,48,0)');
+      g.fillStyle = grad;
+      g.fillRect(side * (HALF_L - 18), -14, 18 * side, 28);
+    }
+    const cg = g.createRadialGradient(0, 0, 1, 0, 0, 10);
+    cg.addColorStop(0, 'rgba(255,255,255,0.05)');
+    cg.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = cg;
+    g.fillRect(-10, -10, 20, 20);
+
+    // Fine grass speckle.
+    for (let i = 0; i < 9000; i++) {
+      const x = rng.range(-wM / 2, wM / 2);
+      const y = rng.range(-hM / 2, hM / 2);
+      g.fillStyle = rng() < 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.05)';
+      g.fillRect(x, y, rng.range(0.06, 0.22), rng.range(0.06, 0.18));
+    }
+
+    // Markings.
+    g.strokeStyle = COL.line;
+    g.fillStyle = COL.line;
+    g.lineWidth = 0.12;
+    g.lineCap = 'butt';
+
+    const rect = (x, y, w, h) => g.strokeRect(x, y, w, h);
+    // Boundary and halfway line.
+    rect(-HALF_L, -HALF_W, P.length, P.width);
+    g.beginPath(); g.moveTo(0, -HALF_W); g.lineTo(0, HALF_W); g.stroke();
+    // Centre circle and spot.
+    g.beginPath(); g.arc(0, 0, P.centreCircle, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(0, 0, 0.16, 0, Math.PI * 2); g.fill();
+
+    for (const side of [-1, 1]) {
+      // Penalty area, goal area, penalty spot and the arc outside the box.
+      const px = side * HALF_L;
+      rect(px - side * P.penaltyBoxDepth, -P.penaltyBoxWidth / 2, side * P.penaltyBoxDepth, P.penaltyBoxWidth);
+      rect(px - side * P.goalAreaDepth, -P.goalAreaWidth / 2, side * P.goalAreaDepth, P.goalAreaWidth);
+      const spotX = px - side * P.penaltySpot;
+      g.beginPath(); g.arc(spotX, 0, 0.16, 0, Math.PI * 2); g.fill();
+      const boxEdge = px - side * P.penaltyBoxDepth;
+      const a = Math.acos(Math.min(1, P.penaltyBoxDepth - P.penaltySpot) / P.centreCircle);
+      g.beginPath();
+      if (side > 0) g.arc(spotX, 0, P.centreCircle, Math.PI - a, Math.PI + a);
+      else g.arc(spotX, 0, P.centreCircle, -a, a);
+      g.stroke();
+      // Corner arcs.
+      for (const ys of [-1, 1]) {
+        g.beginPath();
+        const start = side > 0 ? (ys > 0 ? Math.PI * 0.5 : Math.PI) : (ys > 0 ? 0 : Math.PI * 1.5);
+        g.arc(px, ys * HALF_W, P.cornerArc, start, start + Math.PI / 2);
+        g.stroke();
+      }
+    }
+    return { canvas: cv, scale, wM, hM };
+  }
+
+  // ------------------------------------------------------------- crowd -------
+  function buildCrowd(width, height) {
+    const cv = document.createElement('canvas');
+    cv.width = width; cv.height = height;
+    const g = cv.getContext('2d');
+    const rng = U.makeRng(crowdSeed);
+    const grad = g.createLinearGradient(0, 0, 0, height);
+    grad.addColorStop(0, '#0a1118');
+    grad.addColorStop(0.5, '#18222d');
+    grad.addColorStop(1, '#0b1218');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, width, height);
+
+    const tiers = 3;
+    const tierH = height / tiers;
+    for (let tier = 0; tier < tiers; tier++) {
+      const y0 = tier * tierH;
+      // Spectators, in colour clusters that read as blocks of fans.
+      const rowH = 9;
+      for (let y = y0 + 6; y < y0 + tierH - 4; y += rowH) {
+        const clusterHue = Math.floor(rng() * COL.crowd.length);
+        for (let x = 2; x < width; x += 7) {
+          if (rng() < 0.18) continue;
+          // Aisle every ~140 px stays mostly empty.
+          if (x % 140 < 6) continue;
+          const cluster = (Math.floor(x / 110) + clusterHue) % COL.crowd.length;
+          const col = COL.crowd[(cluster + (rng() < 0.12 ? 1 : 0)) % COL.crowd.length];
+          g.fillStyle = U.rgba(col, 0.7 + rng() * 0.3);
+          const jx = x + rng.range(-1, 1);
+          const jy = y + rng.range(-1, 1);
+          g.fillRect(jx, jy, 3.4, 4);
+          g.fillRect(jx + 0.4, jy + 4, 2.6, 2.2);
+        }
+      }
+      // Front lip of each tier catches the floodlights.
+      g.fillStyle = 'rgba(180,195,210,0.10)';
+      g.fillRect(0, y0 + tierH - 4, width, 2);
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillRect(0, y0 + tierH - 2, width, 3);
+    }
+    return cv;
+  }
+
+  PR.init = function () {
+    groundCanvas = buildGround();
+    crowdCanvas = buildCrowd(1600, 132);
+  };
+
+  // ------------------------------------------------------------- stadium -----
+  // Stands and sky in screen space, anchored to the projected pitch rectangle.
+  PR.drawStadium = function (ctx, cam, time) {
+    const V = FC.config.view;
+    const tl = cam.worldToScreen(-HALF_L, -HALF_W);
+    const br = cam.worldToScreen(HALF_L, HALF_W);
+    const left = tl.x, right = br.x, top = tl.y, bottom = br.y;
+
+    // Night sky above everything.
+    const sky = ctx.createLinearGradient(0, 0, 0, V.height);
+    sky.addColorStop(0, '#04070d');
+    sky.addColorStop(0.55, '#081018');
+    sky.addColorStop(1, '#0a1117');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, V.width, V.height);
+
+    // Distant city glow.
+    const glow = ctx.createRadialGradient(V.width / 2, top - 60, 20, V.width / 2, top - 60, V.width * 0.7);
+    glow.addColorStop(0, 'rgba(60,90,120,0.20)');
+    glow.addColorStop(1, 'rgba(60,90,120,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, V.width, top + 40);
+
+    const standH = Math.max(64, Math.min(210, top * 0.9));
+    const sideStandW = Math.max(40, Math.min(160, left * 0.7));
+
+    // --- top stand (behind the far touchline) ---
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(left - sideStandW, top - standH);
+    ctx.lineTo(right + sideStandW, top - standH);
+    ctx.lineTo(right + 6, top + 4);
+    ctx.lineTo(left - 6, top + 4);
+    ctx.closePath();
+    ctx.clip();
+    if (crowdCanvas) ctx.drawImage(crowdCanvas, left - sideStandW, top - standH, (right - left) + sideStandW * 2, standH);
+    // Warm floodlit wash over the crowd.
+    const wash = ctx.createLinearGradient(0, top - standH, 0, top);
+    wash.addColorStop(0, 'rgba(120,140,170,0.10)');
+    wash.addColorStop(0.6, 'rgba(200,210,220,0.14)');
+    wash.addColorStop(1, 'rgba(0,0,0,0.25)');
+    ctx.fillStyle = wash;
+    ctx.fillRect(left - sideStandW, top - standH, (right - left) + sideStandW * 2, standH);
+    // Roof shadow.
+    const roof = ctx.createLinearGradient(0, top - standH, 0, top - standH + 26);
+    roof.addColorStop(0, 'rgba(0,0,0,0.85)');
+    roof.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = roof;
+    ctx.fillRect(left - sideStandW, top - standH, (right - left) + sideStandW * 2, 26);
+    ctx.restore();
+    // Roof edge and floodlight line.
+    ctx.fillStyle = '#05090d';
+    ctx.fillRect(left - sideStandW, top - standH - 8, (right - left) + sideStandW * 2, 10);
+    ctx.fillStyle = 'rgba(255,250,220,0.35)';
+    ctx.fillRect(left - sideStandW, top - standH - 8, (right - left) + sideStandW * 2, 2);
+
+    // --- bottom stand (nearest touchline), clipped to the lower band ---
+    const bottomH = Math.max(60, Math.min(170, (V.height - bottom) * 0.9));
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(left - sideStandW, bottom - 2);
+    ctx.lineTo(right + sideStandW, bottom - 2);
+    ctx.lineTo(right + sideStandW, bottom + bottomH);
+    ctx.lineTo(left - sideStandW, bottom + bottomH);
+    ctx.closePath();
+    ctx.clip();
+    if (crowdCanvas) ctx.drawImage(crowdCanvas, left - sideStandW, bottom - 2, (right - left) + sideStandW * 2, bottomH);
+    const nearShadow = ctx.createLinearGradient(0, bottom, 0, bottom + bottomH);
+    nearShadow.addColorStop(0, 'rgba(0,0,0,0.15)');
+    nearShadow.addColorStop(0.4, 'rgba(0,0,0,0.55)');
+    nearShadow.addColorStop(1, 'rgba(0,0,0,0.9)');
+    ctx.fillStyle = nearShadow;
+    ctx.fillRect(left - sideStandW, bottom, (right - left) + sideStandW * 2, bottomH);
+    ctx.restore();
+
+    // --- side stands ---
+    for (const side of [-1, 1]) {
+      const edgeX = side < 0 ? left : right;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(edgeX + side * 2, top);
+      ctx.lineTo(edgeX + side * sideStandW, top - standH * 0.5);
+      ctx.lineTo(edgeX + side * sideStandW, bottom + bottomH * 0.6);
+      ctx.lineTo(edgeX + side * 2, bottom);
+      ctx.closePath();
+      ctx.clip();
+      if (crowdCanvas) ctx.drawImage(crowdCanvas, Math.min(edgeX, edgeX + side * sideStandW), top - standH * 0.5, sideStandW, (bottom - top) + standH * 0.5 + bottomH * 0.6);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(Math.min(edgeX, edgeX + side * sideStandW), top - standH * 0.5, sideStandW, (bottom - top) + standH);
+      ctx.restore();
+      // Roof line.
+      ctx.fillStyle = '#05090d';
+      ctx.fillRect(Math.min(edgeX, edgeX + side * sideStandW), top - standH * 0.5 - 6, sideStandW, 8);
+    }
+
+    // Floodlight towers at the four corners.
+    PR.drawFloodlights(ctx, left - sideStandW * 0.5, top - standH - 10, time);
+    PR.drawFloodlights(ctx, right + sideStandW * 0.5, top - standH - 10, time);
+  };
+
+  // Advertising boards along both touchlines, drawn after the pitch.
+  PR.drawBoards = function (ctx, cam, time) {
+    const tl = cam.worldToScreen(-HALF_L, -HALF_W);
+    const br = cam.worldToScreen(HALF_L, HALF_W);
+    const runoff = 4 * cam.zoom * cam.oblique + 2;
+    PR.drawAdBoards(ctx, tl.x, br.x, tl.y - runoff, br.y + runoff, time);
+  };
+
+  PR.drawAdBoards = function (ctx, left, right, top, bottom, time) {
+    const boards = [
+      ['VALLEY TYRES', '#c8303e'], ['SOLMAR AIR', '#3fa8d8'], ['IRONWOOD BANK', '#1d5c45'],
+      ['HARBOUR GRILL', '#1f4e9e'], ['EMBERS ENERGY', '#e05a2b'], ['PINECREST COFFEE', '#f2a33c'],
+      ['COPPER BAY WIRE', '#0f8a86'], ['RAVENSWOOD RADIO', '#5b3a8e'],
+    ];
+    const boardH = 16;
+    for (const row of [{ y: bottom + 5, dir: 1 }, { y: top - boardH - 5, dir: -1 }]) {
+      const y = row.y;
+      const scroll = (time * 14 * row.dir) % 220;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(left - 60, y, (right - left) + 120, boardH);
+      ctx.clip();
+      ctx.fillStyle = '#0b0f14';
+      ctx.fillRect(left - 60, y, (right - left) + 120, boardH);
+      let x = left - 60 - scroll;
+      let i = 0;
+      while (x < right + 70) {
+        const [label, col] = boards[i % boards.length];
+        const w = 210;
+        ctx.fillStyle = col;
+        ctx.fillRect(x, y + 2, w - 6, boardH - 4);
+        const shine = ctx.createLinearGradient(0, y, 0, y + boardH);
+        shine.addColorStop(0, 'rgba(255,255,255,0.25)');
+        shine.addColorStop(0.5, 'rgba(255,255,255,0)');
+        shine.addColorStop(1, 'rgba(0,0,0,0.25)');
+        ctx.fillStyle = shine;
+        ctx.fillRect(x, y + 2, w - 6, boardH - 4);
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x + w / 2 - 3, y + boardH / 2 + 1);
+        x += w;
+        i++;
+      }
+      ctx.restore();
+      ctx.fillStyle = 'rgba(255,255,255,0.10)';
+      ctx.fillRect(left - 60, row.dir > 0 ? y - 1 : y + boardH, (right - left) + 120, 1);
+    }
+  };
+
+  PR.drawFloodlights = function (ctx, x, y, time) {
+    const towerH = Math.max(40, y * 0.55);
+    ctx.save();
+    // Pole.
+    ctx.strokeStyle = '#1b232c';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(x, y + 30);
+    ctx.lineTo(x, y - towerH);
+    ctx.stroke();
+    // Lamp rig.
+    const rigW = 62, rigH = 18;
+    const ry = y - towerH - rigH;
+    ctx.fillStyle = '#111820';
+    U.roundRect(ctx, x - rigW / 2, ry, rigW, rigH, 3);
+    ctx.fill();
+    // Lamps.
+    const flicker = 0.85 + Math.sin(time * 3.1 + x) * 0.05;
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 6; c++) {
+        const lx = x - rigW / 2 + 7 + c * 9.6;
+        const ly = ry + 5 + r * 8;
+        const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 7);
+        lg.addColorStop(0, `rgba(255,252,230,${flicker})`);
+        lg.addColorStop(1, 'rgba(255,252,230,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(lx - 7, ly - 7, 14, 14);
+        ctx.fillStyle = '#fffbea';
+        ctx.fillRect(lx - 1.6, ly - 1.6, 3.2, 3.2);
+      }
+    }
+    // Halo.
+    const halo = ctx.createRadialGradient(x, ry + rigH / 2, 2, x, ry + rigH / 2, 120);
+    halo.addColorStop(0, 'rgba(255,250,220,0.22)');
+    halo.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(x - 120, ry + rigH / 2 - 120, 240, 240);
+    ctx.restore();
+  };
+
+  // Light cones and vignette drawn after the pitch.
+  PR.drawAtmosphere = function (ctx, cam, time) {
+    const V = FC.config.view;
+    const tl = cam.worldToScreen(-HALF_L, -HALF_W);
+    const br = cam.worldToScreen(HALF_L, HALF_W);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [sx, sy] of [[tl.x - 80, tl.y - 120], [br.x + 80, tl.y - 120], [tl.x - 80, br.y + 100], [br.x + 80, br.y + 100]]) {
+      const g = ctx.createRadialGradient(sx, sy, 10, sx, sy, 420);
+      g.addColorStop(0, 'rgba(255,250,225,0.10)');
+      g.addColorStop(1, 'rgba(255,250,225,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(sx - 30, sy);
+      ctx.lineTo(sx + 30, sy);
+      ctx.lineTo(sx + 180, sy + 500);
+      ctx.lineTo(sx - 180, sy + 500);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Vignette.
+    const vig = ctx.createRadialGradient(V.width / 2, V.height / 2, V.height * 0.42, V.width / 2, V.height / 2, V.height * 0.95);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, V.width, V.height);
+  };
+
+  // ------------------------------------------------------------- pitch ------
+  PR.drawGround = function (ctx, cam) {
+    if (!groundCanvas) return;
+    ctx.save();
+    cam.applyGround(ctx);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(groundCanvas.canvas, -groundCanvas.wM / 2, -groundCanvas.hM / 2, groundCanvas.wM, groundCanvas.hM);
+    ctx.restore();
+  };
+
+  // Corner flags, drawn in world space with height.
+  PR.drawFlags = function (ctx, cam, time) {
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        const base = cam.worldToScreen(sx * HALF_L, sy * HALF_W, 0);
+        const top = cam.worldToScreen(sx * HALF_L, sy * HALF_W, 1.5);
+        ctx.strokeStyle = '#e8e8e8';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+        const wave = Math.sin(time * 4 + sx + sy) * 3;
+        ctx.fillStyle = sx * sy > 0 ? '#f2c14e' : '#e5544b';
+        ctx.beginPath();
+        ctx.moveTo(top.x, top.y);
+        ctx.lineTo(top.x + (sx > 0 ? -16 : 16) + wave, top.y + 4);
+        ctx.lineTo(top.x, top.y + 10);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  };
+
+  // ------------------------------------------------------------- goals ------
+  // Draws one goal's frame and net. `front` draws over the actors.
+  PR.drawGoal = function (ctx, cam, side, front) {
+    const gx = side * HALF_L;
+    const hw = P.goalWidth / 2;
+    const h = P.goalHeight;
+    const depth = P.goalDepth;
+    const backX = side * (HALF_L + depth);
+
+    const near = cam.worldToScreen(gx, 0).y;
+    if (!front) return;
+
+    // Net mesh: back plane plus side panels, drawn faintly over a shaded back.
+    const backTL = cam.worldToScreen(backX, -hw, h);
+    const backBR = cam.worldToScreen(backX, hw, 0);
+    const netShade = ctx.createLinearGradient(0, backTL.y, 0, backBR.y);
+    netShade.addColorStop(0, 'rgba(20,30,26,0.35)');
+    netShade.addColorStop(1, 'rgba(30,44,36,0.55)');
+    ctx.fillStyle = netShade;
+    ctx.fillRect(Math.min(backTL.x, backBR.x), backTL.y, Math.abs(backBR.x - backTL.x) + 2, Math.abs(backBR.y - backTL.y));
+    ctx.save();
+    ctx.strokeStyle = 'rgba(235,242,238,0.30)';
+    ctx.lineWidth = 1;
+    const steps = 12;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const y = -hw + t * hw * 2;
+      const a = cam.worldToScreen(gx, y, 0);
+      const b = cam.worldToScreen(gx, y, h);
+      const c = cam.worldToScreen(backX, y, 0);
+      const d = cam.worldToScreen(backX, y, h);
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+    }
+    for (let j = 0; j <= 6; j++) {
+      const t = j / 6;
+      const z = t * h;
+      const back = cam.worldToScreen(backX, 0, z);
+      ctx.beginPath();
+      const l = cam.worldToScreen(gx, -hw, z), r = cam.worldToScreen(gx, hw, z);
+      const lb = cam.worldToScreen(backX, -hw, z), rb = cam.worldToScreen(backX, hw, z);
+      ctx.moveTo(l.x, l.y); ctx.lineTo(r.x, r.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(lb.x, lb.y); ctx.lineTo(rb.x, rb.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(lb.x, lb.y); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(rb.x, rb.y); ctx.stroke();
+    }
+    // Side netting.
+    for (const ys of [-1, 1]) {
+      for (let j = 0; j <= 4; j++) {
+        const z = (j / 4) * h;
+        const a = cam.worldToScreen(gx, ys * hw, z);
+        const b = cam.worldToScreen(backX, ys * hw, z);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (let j = 0; j <= 4; j++) {
+        const t = j / 4;
+        const a = cam.worldToScreen(gx + (backX - gx) * t, ys * hw, 0);
+        const b = cam.worldToScreen(gx + (backX - gx) * t, ys * hw, h);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Posts and crossbar, thick white.
+    const l0 = cam.worldToScreen(gx, -hw, 0), l1 = cam.worldToScreen(gx, -hw, h);
+    const r0 = cam.worldToScreen(gx, hw, 0), r1 = cam.worldToScreen(gx, hw, h);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#f4f6f4';
+    ctx.lineWidth = Math.max(3, 0.16 * cam.zoom);
+    ctx.beginPath(); ctx.moveTo(l0.x, l0.y); ctx.lineTo(l1.x, l1.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
+    // A shadow-side tint on the posts.
+    ctx.strokeStyle = 'rgba(120,140,150,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(l0.x, l0.y); ctx.lineTo(l1.x, l1.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r0.x, r0.y); ctx.lineTo(r1.x, r1.y); ctx.stroke();
+  };
+
+  FC.renderPitch = PR;
+}(window.FC = window.FC || {}));

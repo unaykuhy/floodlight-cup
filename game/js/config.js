@@ -130,8 +130,8 @@
       slideFoulChance: 0.55,   // a slide that misses the ball and hits the man
       lateTackleWindow: 0.35,
       advantageTime: 1.4,
-      yellowSeverity: 0.55,
-      redSeverity: 0.92,
+      yellowSeverity: 0.7,
+      redSeverity: 0.98,
       cardSeconds: 2.4,
     },
 

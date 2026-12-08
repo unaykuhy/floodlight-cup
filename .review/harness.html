@@ -1,0 +1,102 @@
+<!doctype html><html><body><canvas id="c"></canvas>
+<script src="../game/js/config.js"></script>
+<script src="../game/js/util.js"></script>
+<script src="../game/js/teams_data.js"></script>
+<script src="../game/js/team.js"></script>
+<script src="../game/js/input.js"></script>
+<script src="../game/js/pitch.js"></script>
+<script src="../game/js/ball.js"></script>
+<script src="../game/js/player.js"></script>
+<script src="../game/js/ai.js"></script>
+<script src="../game/js/referee.js"></script>
+<script src="../game/js/match.js"></script>
+<script src="../game/js/camera.js"></script>
+<script src="../game/js/replay.js"></script>
+<script src="../game/js/render_pitch.js"></script>
+<script src="../game/js/render_actors.js"></script>
+<script src="../game/js/hud.js"></script>
+<script src="../game/js/ui.js"></script>
+<script src="../game/js/audio.js"></script>
+<script src="../game/js/selftest.js"></script>
+<script>
+// Mirror experiment: same club and formation on both sides, only the side differs.
+function run(seed, mirror){ try {
+  const opts = { seed, difficulty:'Normal', halfSeconds: 90, mode:'soak' };
+  if (mirror) { opts.homeClub = FC.clubs[0]; opts.awayClub = FC.clubs[0]; opts.formationHome='4-4-2'; opts.formationAway='4-4-2'; }
+  const m = FC.createMatch(opts);
+  m.startMatch();
+  let g=0; while(m.state!=='FULL_TIME' && g++ < 120*400) m.step(1/120);
+  return {s0:m.teams[0].score, s1:m.teams[1].score, sh0:m.teams[0].stats.shots, sh1:m.teams[1].stats.shots};
+ } catch(e){ console.log('ERR', String(e.stack).replace(/\n/g,' | ')); return {s0:0,s1:0,sh0:0,sh1:0}; } }
+
+let a=[0,0,0,0];
+for (let i=0;i<12;i++){ const r=run(100+i, true); a[0]+=r.s0;a[1]+=r.s1;a[2]+=r.sh0;a[3]+=r.sh1; }
+console.log('MIRROR goals', a[0], a[1], 'shots', a[2], a[3]);
+function runShootout(seed){
+  const m = FC.createMatch({seed, difficulty:'Normal', halfSeconds: 4, drawRule:'shootout', mode:'soak'});
+  m.onFullTime = () => { if (!m.shootout && m.teams[0].score === m.teams[1].score) m.startShootout(); };
+  m.startMatch();
+  let g=0; while(m.state!=='FULL_TIME' && g++ < 120*600) m.step(1/120);
+  return {state:m.state, so:m.shootout ? m.shootout.scores.join('-') : 'none', attempts:m.shootout ? m.shootout.attempts.map(a=>a.join('')).join('/') : ''};
+}
+for (let i=0;i<4;i++){ const r=runShootout(300+i); console.log('SHOOTOUT', i, r.state, r.so, r.attempts); }
+function runHuman(seed){
+  try {
+    FC.input.init(document.getElementById('c'));
+    const m = FC.createMatch({seed, difficulty:'Normal', halfSeconds: 30, humanSide: 0, mode:'match'});
+    m.camera = FC.createCamera();
+    m.startMatch();
+    const rng = FC.util.makeRng(seed);
+    const keys = ['KeyW','KeyA','KeyS','KeyD','KeyJ','KeyK','KeyL','KeyQ','ShiftLeft'];
+    let held = {};
+    let g=0;
+    while(m.state!=='FULL_TIME' && g++ < 120*300){
+      if (g % 30 === 0) {
+        for (const k of keys) { if (held[k]) FC.input.state.released[k] = true; FC.input.state.held[k] = false; held[k] = false; }
+        const k = keys[Math.floor(rng()*keys.length)];
+        held[k] = true; FC.input.state.held[k] = true; FC.input.state.pressed[k] = true;
+        FC.input.state.mouse.x = 640 + (rng()-0.5)*600; FC.input.state.mouse.y = 360 + (rng()-0.5)*300; FC.input.state.mouse.inside = true;
+        if (rng() < 0.3) FC.input.state.clicked = true;
+      }
+      m.step(1/120);
+      FC.input.endFrame();
+    }
+    return m.state + ' ' + m.teams[0].score + '-' + m.teams[1].score;
+  } catch(e) { return 'ERR ' + String(e.stack).replace(/\n/g,' | '); }
+}
+for (let i=0;i<3;i++) console.log('HUMAN', i, runHuman(700+i));
+
+// Audio smoke test: every synth path must run without an exception.
+try {
+  FC.audio.init();
+  FC.audio.kick(0.8); FC.audio.post(0.7); FC.audio.whistle(0.8); FC.audio.goalHorn();
+  FC.audio.cheer(0.9); FC.audio.groan(); FC.audio.catch(); FC.audio.card(); FC.audio.uiClick();
+  for (let i=0;i<30;i++) FC.audio.update(0.42);
+  FC.audio.setExcitement(0.8); FC.audio.toggleMute(); FC.audio.toggleMute();
+  console.log('AUDIO ok');
+} catch(e) { console.log('AUDIO ERR', String(e.stack).replace(/\n/g,' | ')); }
+
+// UI and HUD smoke test: every screen draws without an exception.
+try {
+  const ctx = document.getElementById('c').getContext('2d');
+  const m = FC.createMatch({seed: 9, humanSide: 0, halfSeconds: 30});
+  const cam = FC.createCamera();
+  m.camera = cam;
+  m.startMatch();
+  for (let i=0;i<600;i++) m.step(1/120);
+  const app = { match: m, inMatch: true, camera: cam, time: 2 };
+  for (const scr of ['main','setup','settings','controls','pause','halftime','fulltime']) {
+    if (scr==='main') FC.ui.openMain(); else if (scr==='setup') FC.ui.openSetup(app); else if (scr==='settings') FC.ui.openSettings(app);
+    else if (scr==='controls') FC.ui.openControls(); else if (scr==='pause') FC.ui.openPause(app); else if (scr==='halftime') FC.ui.openHalfTime(app); else FC.ui.openFullTime(app);
+    FC.ui.draw(ctx, app, 1.5);
+  }
+  FC.hud.draw(ctx, m, 1.5, 0.7);
+  m.startShootout();
+  FC.hud.draw(ctx, m, 1.5, 0.7);
+  console.log('UI ok');
+} catch(e) { console.log('UI ERR', String(e.stack).replace(/\n/g,' | ')); }
+
+let b=[0,0,0,0];
+for (let i=0;i<12;i++){ const r=run(100+i, false); b[0]+=r.s0;b[1]+=r.s1;b[2]+=r.sh0;b[3]+=r.sh1; }
+console.log('MIXED  goals', b[0], b[1], 'shots', b[2], b[3]);
+</script></body></html>

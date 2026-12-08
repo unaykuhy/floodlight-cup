@@ -66,21 +66,21 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] CLAUDE.md in the repo; `bundle --dry-run` finds this session after the first commits.
 
 ### PHASE 1 - CORE GAMEPLAY
-- [ ] Loop: fixed 120 Hz sim, interpolated render, clamped delta, auto-pause on blur, seeded RNG (?seed=N).
-- [ ] Oblique 2.5D camera (broadcast / wide / tactical on V), follow with look-ahead, smoothing, speed zoom.
-- [ ] Pitch + stadium, ball with 3D physics (gravity, bounce, drag, spin, posts, net), out-of-play detection.
-- [ ] Players: acceleration, turn limit, sprint + stamina, collisions, dribble touches, first touch, loose balls.
-- [ ] Actions: ground pass, lob/through, charged shot, standing tackle, slide tackle, headers/volleys, goalkeeper.
-- [ ] Controls: WASD/arrows, Shift, J pass/tackle, K shoot/slide (hold to charge), L lob, Q/Tab switch, Esc pause, M mute, V camera, mouse aim/click.
-- [ ] AI: formations (4-4-2, 4-3-3, 3-5-2) shifting with the ball, roles, press, on-ball scoring, support, marking, Easy/Normal/Hard.
-- [ ] Debug hooks: ?seed=N&sim=1&speed=K, window.__fc (state, startMatch, skipTo, forceScenario, step).
+- [x] Loop: fixed 120 Hz sim, interpolated render, clamped delta, auto-pause on blur, seeded RNG (?seed=N).
+- [x] Oblique 2.5D camera (broadcast / wide / tactical on V), follow with look-ahead, smoothing, speed zoom.
+- [x] Pitch + stadium, ball with 3D physics (gravity, bounce, drag, spin, posts, net), out-of-play detection.
+- [x] Players: acceleration, turn limit, sprint + stamina, collisions, dribble touches, first touch, loose balls.
+- [x] Actions: ground pass, lob/through, charged shot, standing tackle, slide tackle, headers/volleys, goalkeeper.
+- [x] Controls: WASD/arrows, Shift, J pass/tackle, K shoot/slide (hold to charge), L lob, Q/Tab switch, Esc pause, M mute, V camera, mouse aim/click.
+- [x] AI: formations (4-4-2, 4-3-3, 3-5-2) shifting with the ball, roles, press, on-ball scoring, support, marking, Easy/Normal/Hard.
+- [x] Debug hooks: ?seed=N&sim=1&speed=K, window.__fc (state, startMatch, skipTo, forceScenario, step).
 - [ ] Acceptance: full match vs AI playable from file://, AI-vs-AI finishes with sim=1, console clean.
 
 ### PHASE 2 - A COMPLETE MATCH
-- [ ] State machine: menu -> intro -> kickoff -> play -> goal -> restarts -> half-time -> second half -> stoppage -> full time -> result -> rematch.
-- [ ] Clock: accelerated 45:00 halves, selectable real half length (default 1:30), stoppage time, half indicator.
+- [x] State machine: menu -> intro -> kickoff -> play -> goal -> restarts -> half-time -> second half -> stoppage -> full time -> result -> rematch.
+- [x] Clock: accelerated 45:00 halves, selectable real half length (default 1:30), stoppage time, half indicator.
 - [ ] Menus: main menu with attract mode, match setup, pause + controls, settings, full-time stats + Man of the Match.
-- [ ] 8 fictional teams with distinct kits, badges, codes, invented players and numbers; keeper/referee kits.
+- [x] 8 fictional teams with distinct kits, badges, codes, invented players and numbers; keeper/referee kits.
 - [ ] Robustness: ball never stuck, restarts under ~10 s, every state has an exit, Esc pauses, rematch works.
 - [ ] Acceptance: 20 seeded AI-vs-AI matches at high speed all finish with no exceptions/NaN/stuck states.
 
@@ -89,8 +89,8 @@ screenshots/                     4 real renders of the game, first by name the c
 - [ ] README + dossier content per the requirements templates; push, `check`, `bundle`, quota, submit; log id and status here.
 
 ### PHASE 4 - RULES DEPTH
-- [ ] Fouls + referee decisions, free kicks with wall and aim/power, penalties, yellow/red cards with banner.
-- [ ] Setting "if level: draw / penalty shootout" with its own scoreboard (first to 5, then sudden death).
+- [x] Fouls + referee decisions, free kicks with wall and aim/power, penalties, yellow/red cards with banner.
+- [x] Setting "if level: draw / penalty shootout" with its own scoreboard (first to 5, then sudden death).
 - [ ] README says "arcade rules" (no offside).
 
 ### PHASE 5 - VISUAL AND AUDIO POLISH
