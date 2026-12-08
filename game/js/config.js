@@ -38,9 +38,10 @@
     },
 
     // Adaptive render quality: when frames get slower than downMs the backing
-    // store shrinks (to minScale at the lowest), and it grows back under upMs.
+    // store shrinks (to minRatio of the target at the lowest), and it grows back
+    // under upMs. The floor is relative, so a 1080p window keeps more pixels.
     perf: {
-      minScale: 0.7,
+      minRatio: 0.7,
       windowFrames: 90,
       downMs: 18.5,    // about 54 FPS: below a healthy 60 Hz frame (16.7 ms)
       upMs: 13.5,      // about 74 FPS

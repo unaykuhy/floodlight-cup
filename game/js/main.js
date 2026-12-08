@@ -67,7 +67,8 @@
     // Render at the CSS size times the device pixel ratio (capped at 2x the
     // logical size for fill rate), drawing in the fixed 1280x720 logical space.
     app.targetScale = Math.min(2, (w * dpr) / V.width);
-    applyScale(Math.max(FC.config.perf.minScale, Math.min(app.targetScale, app.scale || app.targetScale)));
+    const floor = app.targetScale * FC.config.perf.minRatio;
+    applyScale(Math.max(floor, Math.min(app.targetScale, app.scale || app.targetScale)));
     c.style.width = w + 'px';
     c.style.height = h + 'px';
   }
@@ -88,8 +89,9 @@
     perf.fps = 1 / avg;
     perf.frames = 0; perf.time = 0;
     if (app.frozen || !app.inMatch) return;
-    if (avg * 1000 > P.downMs && app.scale > P.minScale) {
-      applyScale(Math.max(P.minScale, app.scale * P.downFactor));
+    const floor = app.targetScale * P.minRatio;
+    if (avg * 1000 > P.downMs && app.scale > floor) {
+      applyScale(Math.max(floor, app.scale * P.downFactor));
       perf.probeIn = P.probeSeconds;
     } else if (app.scale < app.targetScale) {
       if (avg * 1000 < P.upMs) {
