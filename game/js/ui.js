@@ -53,7 +53,7 @@
   // ------------------------------------------------------------- items ------
   function setItems(items) {
     UI.items = items;
-    if (UI.index >= items.length) UI.index = 0;
+    UI.index = 0; // a new screen always starts on its first item
     UI.rects = [];
   }
 
@@ -80,6 +80,7 @@
     UI.screen = 'main';
     setItems([
       { label: 'Play Match', action: (app) => UI.openSetup(app) },
+      { label: 'Cup Mode', action: (app) => app.startCup() },
       { label: 'Penalty Shootout', action: (app) => app.startShootout() },
       { label: 'Settings', action: (app) => UI.openSettings(app) },
       { label: 'How to Play', action: (app) => UI.openControls(app) },
@@ -153,6 +154,102 @@
       { label: 'Quit to menu', action: (app) => app.toMenu() },
     ]);
   };
+
+  // ------------------------------------------------------------------ cup ----
+  // The bracket screen: before the player's fixture (Play), after it
+  // (Continue), or the trophy once the cup is over (New cup).
+  UI.openCup = function (app) {
+    UI.screen = 'cup';
+    const cup = app.cup;
+    if (!cup) return;
+    if (cup.done) {
+      setItems([
+        { label: 'New cup', action: (app) => { app.startCup(); } },
+        { label: 'Quit to menu', action: (app) => { app.cup = null; app.toMenu(); } },
+      ]);
+      return;
+    }
+    const f = FC.cup.playerFixture(cup);
+    const played = f && f.played;
+    const opponent = f ? FC.clubs[f.a === cup.playerIndex ? f.b : f.a] : null;
+    if (played) {
+      setItems([
+        { label: 'Continue', action: (app) => app.continueCup() },
+        { label: 'Quit cup', action: (app) => { app.cup = null; app.toMenu(); } },
+      ]);
+    } else {
+      setItems([
+        { label: 'Play ' + (opponent ? opponent.name : 'match'), action: (app) => app.playCupFixture() },
+        { label: 'Quit cup', action: (app) => { app.cup = null; app.toMenu(); } },
+      ]);
+    }
+  };
+
+  function drawFixture(ctx, f, x, y, w, playerIndex) {
+    const h = 34;
+    U.roundRect(ctx, x, y, w, h, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fill();
+    const mine = f.a === playerIndex || f.b === playerIndex;
+    ctx.strokeStyle = mine ? COL.accent : 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = mine ? 1.5 : 1;
+    ctx.stroke();
+    for (const [slot, clubIndex] of [[0, f.a], [1, f.b]]) {
+      const club = FC.clubs[clubIndex];
+      const ry = y + 4 + slot * 14;
+      const score = slot === 0 ? f.scoreA : f.scoreB;
+      const winner = f.played && f.winner === clubIndex;
+      FC.hud.drawBadge(ctx, club, x + 14, ry + 6, 11, 0.95);
+      U.text(ctx, club.code, x + 26, ry + 6, {
+        font: (winner ? '800 ' : '600 ') + '11px system-ui, sans-serif',
+        fill: winner ? '#fff' : 'rgba(255,255,255,0.72)', baseline: 'middle',
+      });
+      if (f.played) {
+        let line = String(score);
+        if (f.pens) line += ' (' + (slot === 0 ? f.pens[0] : f.pens[1]) + ')';
+        U.text(ctx, line, x + w - 8, ry + 6, {
+          font: (winner ? '800 ' : '600 ') + '11px ui-monospace, monospace',
+          fill: winner ? COL.accent : 'rgba(255,255,255,0.6)', align: 'right', baseline: 'middle',
+        });
+      }
+    }
+  }
+
+  function drawCup(ctx, app) {
+    const cup = app.cup;
+    ctx.fillStyle = 'rgba(4,7,12,0.9)';
+    ctx.fillRect(0, 0, V.width, V.height);
+    if (!cup) { drawMenuList(ctx, app, V.width / 2 - 150, 400, 300, 44); return; }
+    panel(ctx, 90, 54, V.width - 180, V.height - 130, COL.accent);
+    title(ctx, cup.done ? 'THE TROPHY' : 'FLOODLIGHT CUP', V.width / 2, 92, 24);
+
+    const colW = 250, gap = 26;
+    const x0 = (V.width - (3 * colW + 2 * gap)) / 2;
+    for (let r = 0; r < 3; r++) {
+      const fixtures = cup.rounds[r] || [];
+      const x = x0 + r * (colW + gap);
+      U.text(ctx, FC.cup.roundNames[r].toUpperCase(), x + colW / 2, 128, {
+        font: '800 10px system-ui, sans-serif', fill: r === cup.round ? COL.accent : 'rgba(255,255,255,0.4)',
+        align: 'center', baseline: 'middle',
+      });
+      const count = fixtures.length || Math.max(1, 4 >> r);
+      const step = cup.done ? 90 : Math.min(120, 380 / Math.max(1, count));
+      const top = 150 + (4 - count) * step * 0.5;
+      fixtures.forEach((f, i) => drawFixture(ctx, f, x, top + i * step, colW, cup.playerIndex));
+    }
+
+    if (cup.done && cup.champion != null) {
+      const club = FC.clubs[cup.champion];
+      FC.hud.drawBadge(ctx, club, V.width / 2, 430, 66, 1);
+      U.text(ctx, club.name.toUpperCase(), V.width / 2, 480, {
+        font: '900 28px system-ui, sans-serif', fill: '#fff', align: 'center', baseline: 'middle',
+      });
+      U.text(ctx, cup.champion === cup.playerIndex ? 'CHAMPIONS - YOU WON THE CUP' : 'CHAMPIONS', V.width / 2, 504, {
+        font: '800 12px system-ui, sans-serif', fill: COL.accent, align: 'center', baseline: 'middle',
+      });
+    }
+    drawMenuList(ctx, app, V.width / 2 - 150, V.height - 150, 300, 40);
+  }
 
   // ------------------------------------------------------------- input ------
   // A match screen can outlive its match (a menu opened while the match ended,
@@ -417,6 +514,10 @@
       drawMenuList(ctx, app, V.width / 2 - 170, 330, 340, 52);
       drawClubStrip(ctx);
       drawFooter(ctx, 'Arrow keys / WASD to choose  -  Enter to select  -  Mouse works too');
+      return;
+    }
+    if (screen === 'cup') {
+      drawCup(ctx, app);
       return;
     }
     if (screen === 'setup') {

@@ -45,6 +45,7 @@ game/js/referee.js               fouls, cards, free kicks, penalties
 game/js/match.js                 state machine, clock, score, restarts, stats, events, shootout
 game/js/camera.js                follow camera, zoom, modes, world<->screen projection
 game/js/replay.js                ring buffer and replay playback
+game/js/cup.js                   eight-club knockout bracket: player fixture, quick-sim, trophy
 game/js/render_pitch.js          stadium, stands, crowd, floodlights, pitch pre-render
 game/js/render_actors.js         players, ball, shadows, controlled-player ring, particles
 game/js/hud.js                   broadcast scoreboard, possession, ticker, radar, stamina/power

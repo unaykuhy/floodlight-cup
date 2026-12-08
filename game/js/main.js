@@ -133,9 +133,11 @@
     };
     match.onShot = () => app.camera.addShake(0.08);
     match.onFullTime = () => {
-      if (match.shootout) return;
+      if (match.shootout) return; // the shootout's own end is handled by the loop
       if (match.drawRule === 'shootout' && match.teams[0].score === match.teams[1].score) {
         match.startShootout();
+      } else if (app.cup) {
+        recordCupMatch(match);
       } else {
         openFullTime();
       }
@@ -202,11 +204,56 @@
 
   function toMenu() {
     app.match = null;
+    app.cup = null;
     app.inMatch = false;
     app.mode = 'menu';
     app.camera.reset();
     app.camera.setMode(0);
     startAttract();
+  }
+
+  // ------------------------------------------------------------------- cup ---
+  // A new knockout cup with the club picked in the setup screen.
+  function startCup() {
+    app.cup = FC.cup.create(FC.clubs, FC.ui.setup.home, (Date.now() & 0x7fffffff) >>> 0);
+    FC.ui.openCup(app);
+  }
+
+  // Start the player's fixture of the current cup round.
+  function playCupFixture() {
+    const cup = app.cup;
+    const f = cup && FC.cup.playerFixture(cup);
+    if (!f) return;
+    const playerIsA = f.a === cup.playerIndex;
+    startMatch({
+      homeClub: FC.clubs[f.a],
+      awayClub: FC.clubs[f.b],
+      humanSide: playerIsA ? 0 : 1,
+      drawRule: 'shootout',
+    });
+  }
+
+  // Leave the player's match, simulate the other fixtures and move on.
+  function continueCup() {
+    const cup = app.cup;
+    if (!cup) return;
+    FC.cup.simulateRound(cup);
+    FC.cup.advance(cup);
+    if (cup.playerOut && !cup.done) FC.cup.finishWithoutPlayer(cup);
+    FC.ui.openCup(app);
+  }
+
+  // The player's cup match reached full time (after a shootout if it was level).
+  function recordCupMatch(match) {
+    if (!app.cup || match.cupRecorded) return;
+    match.cupRecorded = true;
+    const side = match.humanTeam;
+    const other = 1 - side;
+    const pens = match.shootout && match.shootout.done ? match.shootout.scores : null;
+    FC.cup.recordPlayerMatch(app.cup,
+      match.teams[side].score, match.teams[other].score,
+      pens ? pens[side] : null, pens ? pens[other] : null);
+    FC.ui.openCup(app);
   }
 
   function continueHalf() {
@@ -219,6 +266,9 @@
 
   app.startMatch = startMatch;
   app.startShootout = startShootout;
+  app.startCup = startCup;
+  app.playCupFixture = playCupFixture;
+  app.continueCup = continueCup;
   app.resume = resume;
   app.restartMatch = restartMatch;
   app.toMenu = toMenu;
@@ -308,8 +358,9 @@
 
     // Half time and full time open their screens.
     if (match.state === 'HALF_TIME' && FC.ui.screen !== 'halftime') FC.ui.openHalfTime(app);
-    if (match.state === 'FULL_TIME' && FC.ui.screen !== 'fulltime') {
-      if (!match.shootout) openFullTime();
+    if (match.state === 'FULL_TIME' && FC.ui.screen !== 'fulltime' && FC.ui.screen !== 'cup') {
+      if (app.cup) recordCupMatch(match);
+      else if (!match.shootout) openFullTime();
       else FC.ui.openShootoutEnd(app);
     }
 

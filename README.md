@@ -40,6 +40,7 @@ To build the hand-in dossier: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.
 - A broadcast HUD: scoreboard with badges, clock and half, possession bar, event ticker, radar, stamina and shot power.
 - A floodlit stadium drawn entirely on canvas: mowing stripes, animated crowd, advertising boards, light cones and shadows.
 - Menus for match setup, settings, pause, how to play and the full-time stats card with Man of the Match.
+- A cup mode: an eight-club knockout bracket where you play your own fixtures and the rest are quick-simulated, ending in a trophy screen.
 
 ## Structure
 
@@ -60,6 +61,7 @@ game/js/referee.js   foul detection, cards, free kicks and penalties
 game/js/match.js     the match state machine, rules, clock, stats and events
 game/js/camera.js    follow camera with look-ahead, zoom and world-to-screen
 game/js/replay.js    ring buffer and playback for goal replays
+game/js/cup.js      the eight-club knockout bracket: player fixture, quick-sim, trophy
 game/js/render_pitch.js  stadium, stands, crowd, floodlights, pre-rendered pitch
 game/js/render_actors.js players, ball, shadows, highlights, particles
 game/js/hud.js       broadcast scoreboard, possession, ticker, radar, meters
