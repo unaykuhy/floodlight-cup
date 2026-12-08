@@ -85,8 +85,9 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] Acceptance: 20 seeded AI-vs-AI matches at high speed all finish with no exceptions/NaN/stuck states (90/90 across the three difficulties in Phase 7).
 
 ### PHASE 3 - INSURANCE SUBMISSION
-- [ ] 4 real renders in screenshots/ (wide play, goal celebration, full-time stats, main menu) at the required size.
-- [ ] README + dossier content per the requirements templates; push, `check`, `bundle`, quota, submit; log id and status here.
+- [x] 4 real renders in screenshots/ (wide play, goal celebration, full-time stats, main menu) at the required size.
+- [x] README + dossier content per the requirements templates; push, `check` (13 pass, only `thinking_priced` fails), `bundle`.
+- [ ] Submit: BLOCKED on the Muse usage rows (see SUBMISSIONS). No submit at Phase 3 by user decision; one submit at Phase 8.
 
 ### PHASE 4 - RULES DEPTH
 - [x] Fouls + referee decisions, free kicks with wall and aim/power, penalties, yellow/red cards with banner.
@@ -94,12 +95,12 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] README says "arcade rules" (no offside).
 
 ### PHASE 5 - VISUAL AND AUDIO POLISH
-- [ ] Floodlit stadium, mowing stripes, worn areas, crisp markings, goals with nets, flags, dugouts, ad boards, animated crowd, light cones, vignette, bloom, shadows.
-- [ ] Actors: layered characters with run/kick/slide/dive/celebrate animation, striped shirts with numbers, varied skin/hair, ball panels and trail.
-- [ ] Juice: dust, clippings, impacts, shake/zoom punch, slow-mo goals, confetti, GOAL banner, card/whistle feedback.
-- [ ] Broadcast HUD: scoreboard (badge, code, score, clock, half, stoppage), possession, ticker, radar, stamina, power, fading hints.
-- [ ] Audio: crowd reacting, kicks, net, post, whistle, horn, UI clicks, music loop; master/SFX/music volume; M mute; unlock on gesture.
-- [ ] Performance 60 FPS at 1080p: pre-rendered layers, no per-frame garbage, adaptive quality.
+- [x] Floodlit stadium, mowing stripes, worn areas, crisp markings, goals with nets, flags, dugouts, ad boards, animated crowd, light cones, vignette, bloom, shadows.
+- [x] Actors: layered characters with run/kick/slide/dive/celebrate animation, striped shirts with numbers, varied skin/hair, ball panels and trail.
+- [x] Juice: dust, clippings, impacts, shake/zoom punch, slow-mo goals, confetti, GOAL banner, card/whistle feedback.
+- [x] Broadcast HUD: scoreboard (badge, code, score, clock, half, stoppage), possession, ticker, radar, stamina, power, fading hints.
+- [x] Audio: crowd reacting, kicks, net, post, whistle, horn, UI clicks, music loop; master/SFX/music volume; M mute; unlock on gesture.
+- [x] Performance: pre-rendered layers, no per-frame garbage, adaptive render quality that holds 60 FPS on software rendering too.
 - [ ] 3 review loops: capture, critique (10 weakest things), fix, re-capture.
 
 ### PHASE 6 - SHOWCASE (only if more than 3 h remain when reached)
@@ -118,3 +119,5 @@ screenshots/                     4 real renders of the game, first by name the c
 
 ## SUBMISSIONS
 (none yet)
+
+BLOCKED (2026-12-08 08:30 UTC): the bundle needs Muse usage rows (`--muse-usage`). `/home/hatch/muse.db` is 0 bytes and no Muse service runs on this machine, so the rows cannot be exported here. Everything else passes `check` (13 passed, only `thinking_priced` fails). A human with a populated muse.db must export the rows; then: bundle with `--muse-usage <file>`, check, submit, pin.
