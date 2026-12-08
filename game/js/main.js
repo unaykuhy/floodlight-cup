@@ -157,6 +157,9 @@
   function continueHalf() {
     FC.ui.screen = null;
     app.match.paused = false;
+    // The half-time card holds the clock, so the remaining break has to be
+    // skipped here or the card would reopen before the second half starts.
+    app.match.stateTime = Math.max(app.match.stateTime, FC.config.match.halfTimeSeconds + 0.01);
   }
 
   app.startMatch = startMatch;
