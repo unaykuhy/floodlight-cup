@@ -220,7 +220,7 @@
     }
 
     // Shot incoming: predict where it crosses the goal line and dive if needed.
-    const towardGoal = (ball.vx * -side) > 4;
+    const towardGoal = (ball.vx * side) > 4;
     if (towardGoal) {
       const t = Math.abs((goal.x - ball.x) / (ball.vx || 0.001));
       if (t > 0 && t < 1.4) {

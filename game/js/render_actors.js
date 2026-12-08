@@ -242,10 +242,11 @@
       return;
     }
 
-    // Trail.
-    if (ball.trail.length > 1) {
-      for (let i = 0; i < ball.trail.length; i++) {
-        const t = ball.trail[i];
+    // Trail (a replayed ball snapshot carries none).
+    const trail = ball.trail || [];
+    if (trail.length > 1) {
+      for (let i = 0; i < trail.length; i++) {
+        const t = trail[i];
         const ts = cam.worldToScreen(t.x, t.y, t.z);
         ctx.fillStyle = `rgba(255,255,255,${0.14 * t.life})`;
         ctx.beginPath(); ctx.arc(ts.x, ts.y, r * (0.4 + 0.6 * t.life), 0, Math.PI * 2); ctx.fill();

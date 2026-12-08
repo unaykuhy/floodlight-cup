@@ -98,7 +98,7 @@
     match.teamPlayers = function (team) { return this.players.filter((p) => p.team === team); };
 
     // ---------------------------------------------------------------- setup ---
-    match.positionForKickoff = function (kickSide) {
+    match.positionForKickoff = function (kickSide, announce) {
       kickSide = kickSide === 1 ? 1 : 0;
       const ball = this.ball;
       ball.reset(0, 0);
@@ -130,7 +130,7 @@
       this.stateTime = 0;
       this.ballOwner = null;
       this.possessionSide = kickSide;
-      this.addEvent({ type: 'kickoff', text: 'Kick-off' });
+      if (announce !== false) this.addEvent({ type: 'kickoff', text: 'Kick-off' });
     };
 
     match.startIntro = function () {
@@ -138,7 +138,7 @@
       this.stateTime = 0;
       this.clock = 0;
       this.half = 1;
-      this.positionForKickoff(0);
+      this.positionForKickoff(0, false);
       this.state = 'INTRO';
     };
 
@@ -234,7 +234,14 @@
       this.touch(p);
       p.kickTime = 1; p.kickPower = pw;
       p.team.stats.shots += 1;
-      if (Math.abs(aim.y) < P.goalWidth / 2 + 1) p.team.stats.onTarget += 1;
+      // On target: where this shot's flight crosses the goal line, inside the frame.
+      const goalX = p.team.dir * HALF_L;
+      const flight = ball.vx !== 0 ? (goalX - ball.x) / ball.vx : -1;
+      if (flight > 0) {
+        const yAt = ball.y + ball.vy * flight;
+        const zAt = ball.z + ball.vz * flight - 0.5 * 9.81 * flight * flight;
+        if (Math.abs(yAt) < P.goalWidth / 2 && zAt < P.goalHeight && zAt > -0.2) p.team.stats.onTarget += 1;
+      }
       p.cooldown = PC.kickCooldown;
       this.ballOwner = null;
       this.addEvent({ type: 'shot', team: p.teamSide, player: p.name, text: p.name + ' shoots' });
@@ -288,7 +295,7 @@
         if (p.role === 'GK' && !FC.Player.isSliding(p)) {
           const d = Math.hypot(p.x - ball.x, p.y - ball.y);
           const inFront = Math.sign(ball.x - p.x) === p.team.dir;
-          if (d < 1.65 && ball.z < 2.5 && inFront) {
+          if (d < 1.35 && ball.z < 2.5 && inFront) {
             if (ball.speed() < 24 && this.rng() < 0.8) {
               if (this.ballOwner !== p) {
                 this.ballOwner = p;

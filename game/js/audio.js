@@ -287,7 +287,7 @@
   const ARP = [0, 7, 12, 7, 3, 10, 15, 10, 5, 12, 17, 12, 3, 10, 15, 7];
 
   A.update = function (dt) {
-    if (!this.ready) return;
+    if (!this.ready || !this.ctx || this.ctx.state !== 'running') return;
     this.musicTimer -= dt;
     if (this.musicTimer <= 0) {
       this.musicTimer = 0.42;

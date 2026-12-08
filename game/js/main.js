@@ -67,7 +67,7 @@
       homeClub: o.homeClub || FC.clubs[s.home],
       awayClub: o.awayClub || FC.clubs[s.away !== s.home ? s.away : (s.away + 1) % FC.clubs.length],
       halfSeconds: o.halfSeconds || s.halfSeconds,
-      humanSide: o.humanSide != null ? o.humanSide : 0,
+      humanSide: 'humanSide' in o ? o.humanSide : 0,
       drawRule: o.drawRule || s.drawRule,
       formationHome: s.formationHome,
       formationAway: s.formationAway,
@@ -120,7 +120,7 @@
     app.hintsAlpha = 1;
     app.match.startMatch();
     FC.ui.screen = null;
-    if (FC.audio) { FC.audio.init(); FC.audio.setExcitement(0.35); }
+    if (FC.audio) FC.audio.setExcitement(0.35); // audio itself starts on the first gesture
   }
 
   function resume() {
@@ -343,9 +343,9 @@
       app.camera.setMode(query.cam != null ? query.cam : 1); // wide by default: the whole pitch
       match.startMatch();
       match.state = 'PLAY';
-      match.positionForKickoff(0);
+      match.positionForKickoff(0, false);
       match.state = 'PLAY';
-      runSteps(match, 900);
+      runSteps(match, 2400);
       FC.ui.screen = null;
       app.frozen = true;
       return;

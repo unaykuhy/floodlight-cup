@@ -342,9 +342,9 @@
     // Man of the match.
     const motm = match.manOfTheMatch();
     if (motm) {
-      U.text(ctx, 'MAN OF THE MATCH', V.width / 2, 520, { font: '800 10px system-ui, sans-serif', fill: COL.hudDim, align: 'center', baseline: 'middle' });
-      U.text(ctx, motm.name, V.width / 2, 542, { font: '800 16px system-ui, sans-serif', fill: '#fff', align: 'center', baseline: 'middle' });
-      U.text(ctx, motm.team.club.name + '  #' + motm.number, V.width / 2, 560, { font: '600 11px system-ui, sans-serif', fill: COL.hudDim, align: 'center', baseline: 'middle' });
+      U.text(ctx, 'MAN OF THE MATCH', V.width / 2, 498, { font: '800 10px system-ui, sans-serif', fill: COL.hudDim, align: 'center', baseline: 'middle' });
+      U.text(ctx, motm.name, V.width / 2, 520, { font: '800 16px system-ui, sans-serif', fill: '#fff', align: 'center', baseline: 'middle' });
+      U.text(ctx, motm.team.club.name + '  #' + motm.number, V.width / 2, 538, { font: '600 11px system-ui, sans-serif', fill: COL.hudDim, align: 'center', baseline: 'middle' });
     }
 
     drawMenuList(ctx, app, V.width / 2 - 150, 556, 300, 28);

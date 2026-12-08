@@ -126,7 +126,9 @@
 
   // ---------------------------------------------------------------- ticker ---
   HUD.drawTicker = function (ctx, match, time) {
-    const events = match.ticker.slice(-3);
+    // Only recent events: the clock is the accelerated match clock, so this
+    // window is about half a minute of real play.
+    const events = match.ticker.filter((e) => match.clock - e.time < 900).slice(-3);
     if (!events.length) return;
     let y = V.height - 110;
     ctx.save();
