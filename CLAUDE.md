@@ -1,0 +1,120 @@
+# FLOODLIGHT CUP - build notes
+
+Entry for make.fun bounty `best-soccer-game-20261207-1600` ("Make the best soccer game").
+Deadline 2026-12-08 16:00 UTC; nothing may be submitted after 15:30 UTC.
+
+## HOW I WORK
+- One agent session, no subagents, no parallel sessions: every line is written in this session.
+- `date -u` at the start of every phase; commit and push after every phase and every working milestone.
+- Kit: use the current kit (`level 155`); the pre-unpacked copy is level 152 and its CLI warns it is older.
+  `vendor/makefun-game.ts` is the kit's copy, unchanged (sha256 dc67187521b24025ff952f8c231485a6eb92d6d71d29edd2a08154ffb4376129).
+- Human-only steps go to `~/workspace/makefun/floodlight-cup-human-steps.md` and into the output; work continues meanwhile.
+- Progress log for the orchestrator: `~/workspace/makefun/floodlight-cup-status.md` after each phase.
+
+## HOW IT IS JUDGED
+An AI judge compares two games at a time from 3-4 screenshots and a short source outline; entries rank by
+how often they win. Criteria, in order: (1) a complete soccer game shown in the screenshots (pitch, two goals,
+two teams, ball, scoreboard, clock, a match that can end), (2) fun and depth, (3) feel and polish, (4) look and
+originality, (5) structure (files with one clear job, named for what they do). The top 10 games are playable
+on makefun.gg, so it must really play well.
+
+## HARD RULES
+- Original name, art, sounds, team names, badges. No real clubs, players, leagues, sponsors.
+- Offline in desktop Chrome from `game/index.html` and from `file://`: no ES modules, no import maps, no fetch/XHR
+  of local files, no network requests at all. Classic `<script src>` on one global namespace `window.FC`.
+- Plain JavaScript, no frameworks/bundlers/npm runtime deps in `game/`. All art procedural on canvas, all audio
+  WebAudio synthesis, no binary assets.
+- Keyboard + mouse, 60 FPS, zero console errors. Logical 1280x720 scaled by devicePixelRatio, letterboxed 16:9.
+- Audio starts after the first user input.
+
+## PLANNED LAYOUT
+```
+main.ts, serve.ts, shots.json, README.md, LICENSE, CLAUDE.md, .makefun/owner.json
+vendor/makefun-game.ts            the kit's dossier library, unchanged
+game/index.html                  canvas page, classic scripts in dependency order
+game/js/config.js                every tunable: pitch, physics, camera, match, colours, AI levels
+game/js/util.js                  vec2 math, seeded RNG, easing, angle helpers, formatting
+game/js/teams_data.js            8 fictional clubs: kits, badges, codes, invented squads
+game/js/input.js                 keyboard + mouse state, bindings, edge detection
+game/js/pitch.js                 pitch geometry, goals, out-of-play and restart helpers
+game/js/ball.js                  3D ball: gravity, bounce, drag, spin, posts, goal line
+game/js/player.js                movement, stamina, facing, dribble touches, kick animation state
+game/js/team.js                  squad, formation anchors, kit colours, per-team stats
+game/js/ai.js                    off-ball positioning, pressing, on-ball choice scoring, goalkeeper
+game/js/referee.js               fouls, cards, free kicks, penalties
+game/js/match.js                 state machine, clock, score, restarts, stats, events, shootout
+game/js/camera.js                follow camera, zoom, modes, world<->screen projection
+game/js/replay.js                ring buffer and replay playback
+game/js/render_pitch.js          stadium, stands, crowd, floodlights, pitch pre-render
+game/js/render_actors.js         players, ball, shadows, controlled-player ring, particles
+game/js/hud.js                   broadcast scoreboard, possession, ticker, radar, stamina/power
+game/js/ui.js                    menus: main, setup, settings, pause, half-time, full time, shootout
+game/js/audio.js                 WebAudio synthesis: kicks, whistle, crowd, horn, music
+game/js/selftest.js              soak test (?selftest=1 / window.__fc.soak())
+game/js/main.js                  boot, fixed-timestep loop, wiring, debug hooks
+screenshots/                     4 real renders of the game, first by name the cover
+```
+
+## CHECKLIST
+### PHASE 0 - RECON AND SETUP
+- [x] Read skill.md's workflow and the competition requirements endpoint (deliverables, gate, judge, quota, submission).
+- [x] Read RULES.txt, kit.json, competition.yaml and vendor/makefun-game.ts; kit hashes verified against kit.json.
+- [x] Node >= 22.18 (v24.22.1) and a desktop browser (Chrome 158 at /opt/meta-chromium/chrome; the headless shell cache has chromium builds).
+- [x] Account already connected (credentials stored; `status` answers as @unay with the wallet); no approval link needed.
+- [ ] Repository created on GitHub as unaykuhy/floodlight-cup (public, MIT, after the bounty opened) and first commit pushed.
+- [x] Note: RULES.txt's GitHub-repository path is followed (copy the starter layout in; `init` is the source-bundle path, so it is not run here).
+- [ ] CLAUDE.md in the repo; `bundle --dry-run` finds this session after the first commits.
+
+### PHASE 1 - CORE GAMEPLAY
+- [ ] Loop: fixed 120 Hz sim, interpolated render, clamped delta, auto-pause on blur, seeded RNG (?seed=N).
+- [ ] Oblique 2.5D camera (broadcast / wide / tactical on V), follow with look-ahead, smoothing, speed zoom.
+- [ ] Pitch + stadium, ball with 3D physics (gravity, bounce, drag, spin, posts, net), out-of-play detection.
+- [ ] Players: acceleration, turn limit, sprint + stamina, collisions, dribble touches, first touch, loose balls.
+- [ ] Actions: ground pass, lob/through, charged shot, standing tackle, slide tackle, headers/volleys, goalkeeper.
+- [ ] Controls: WASD/arrows, Shift, J pass/tackle, K shoot/slide (hold to charge), L lob, Q/Tab switch, Esc pause, M mute, V camera, mouse aim/click.
+- [ ] AI: formations (4-4-2, 4-3-3, 3-5-2) shifting with the ball, roles, press, on-ball scoring, support, marking, Easy/Normal/Hard.
+- [ ] Debug hooks: ?seed=N&sim=1&speed=K, window.__fc (state, startMatch, skipTo, forceScenario, step).
+- [ ] Acceptance: full match vs AI playable from file://, AI-vs-AI finishes with sim=1, console clean.
+
+### PHASE 2 - A COMPLETE MATCH
+- [ ] State machine: menu -> intro -> kickoff -> play -> goal -> restarts -> half-time -> second half -> stoppage -> full time -> result -> rematch.
+- [ ] Clock: accelerated 45:00 halves, selectable real half length (default 1:30), stoppage time, half indicator.
+- [ ] Menus: main menu with attract mode, match setup, pause + controls, settings, full-time stats + Man of the Match.
+- [ ] 8 fictional teams with distinct kits, badges, codes, invented players and numbers; keeper/referee kits.
+- [ ] Robustness: ball never stuck, restarts under ~10 s, every state has an exit, Esc pauses, rematch works.
+- [ ] Acceptance: 20 seeded AI-vs-AI matches at high speed all finish with no exceptions/NaN/stuck states.
+
+### PHASE 3 - INSURANCE SUBMISSION
+- [ ] 4 real renders in screenshots/ (wide play, goal celebration, full-time stats, main menu) at the required size.
+- [ ] README + dossier content per the requirements templates; push, `check`, `bundle`, quota, submit; log id and status here.
+
+### PHASE 4 - RULES DEPTH
+- [ ] Fouls + referee decisions, free kicks with wall and aim/power, penalties, yellow/red cards with banner.
+- [ ] Setting "if level: draw / penalty shootout" with its own scoreboard (first to 5, then sudden death).
+- [ ] README says "arcade rules" (no offside).
+
+### PHASE 5 - VISUAL AND AUDIO POLISH
+- [ ] Floodlit stadium, mowing stripes, worn areas, crisp markings, goals with nets, flags, dugouts, ad boards, animated crowd, light cones, vignette, bloom, shadows.
+- [ ] Actors: layered characters with run/kick/slide/dive/celebrate animation, striped shirts with numbers, varied skin/hair, ball panels and trail.
+- [ ] Juice: dust, clippings, impacts, shake/zoom punch, slow-mo goals, confetti, GOAL banner, card/whistle feedback.
+- [ ] Broadcast HUD: scoreboard (badge, code, score, clock, half, stoppage), possession, ticker, radar, stamina, power, fading hints.
+- [ ] Audio: crowd reacting, kicks, net, post, whistle, horn, UI clicks, music loop; master/SFX/music volume; M mute; unlock on gesture.
+- [ ] Performance 60 FPS at 1080p: pre-rendered layers, no per-frame garbage, adaptive quality.
+- [ ] 3 review loops: capture, critique (10 weakest things), fix, re-capture.
+
+### PHASE 6 - SHOWCASE (only if more than 3 h remain when reached)
+- [ ] Instant replay after goals + R on demand; cup mode; local 2-player; watch goals; reduced motion.
+- [ ] Each feature works completely or is left out.
+
+### PHASE 7 - HARDENING
+- [ ] selftest.js: 30 seeded AI-vs-AI matches per difficulty at high speed; fail on exceptions/console errors, NaN, no full time, ball dead >10 s, player stuck >5 s, implausible stats; fix root causes.
+- [ ] Human-style playthrough in the browser (menu -> setup -> kickoff -> score -> concede -> half-time -> full time -> rematch -> menu).
+- [ ] Pause/resume, window sizes, tab switching, key mashing, file:// loading, no network requests; remove dead code, debug logs, TODOs.
+
+### PHASE 8 - FINAL SUBMISSION AND PINNING
+- [ ] Re-capture the 4 screenshots from the final build; update README/dossier to match what exists; push, check, bundle, quota, submit.
+- [ ] Pin the best submission as final: `node cli/makefun.mjs final best-soccer-game-20261207-1600 <submission_id>`.
+- [ ] If time remains: calibrate against the bounty Feed (never copy), pick 3 improvements, repeat Phases 7-8.
+
+## SUBMISSIONS
+(none yet)
