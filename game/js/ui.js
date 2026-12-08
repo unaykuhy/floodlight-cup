@@ -300,7 +300,7 @@
         g.addColorStop(1, 'rgba(245,197,66,0.06)');
         ctx.fillStyle = g;
       } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+        ctx.fillStyle = 'rgba(255,255,255,0.07)';
       }
       ctx.fill();
       if (selected) {

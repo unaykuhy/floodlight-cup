@@ -386,7 +386,10 @@
     FC.renderPitch.drawGoal(ctx, cam, 1, true);
     FC.renderPitch.drawAtmosphere(ctx, cam, app.time);
 
-    if (app.inMatch) {
+    // The full-time and half-time cards carry every number themselves, so the
+    // broadcast HUD steps aside instead of showing through behind them.
+    const cardScreen = FC.ui.screen === 'fulltime' || FC.ui.screen === 'halftime';
+    if (app.inMatch && !cardScreen) {
       FC.hud.draw(ctx, match, app.time, app.hintsAlpha);
       if (app.replay.playing) {
         U.text(ctx, 'REPLAY', V.width / 2, 60, {
@@ -462,28 +465,58 @@
       return;
     }
     if (name === 'play') {
-      const match = buildMatch({ humanSide: 0, seed: 7, halfSeconds: 90 });
+      const opts = { humanSide: 0, seed: 7, halfSeconds: 90 };
+      const warmUp = (match) => {
+        match.startMatch();
+        match.state = 'PLAY';
+        match.positionForKickoff(0, false);
+        match.state = 'PLAY';
+        for (let i = 0; i < 1200; i++) match.step(SIM.dt);
+        // A held key so the controlled player is part of the action, not a statue.
+        FC.input.state.held.KeyW = true;
+        for (let i = 0; i < 900; i++) match.step(SIM.dt);
+        FC.input.state.held.KeyW = false;
+      };
+      // First pass: score every moment of the seeded match and remember the most
+      // photogenic one: a carrier on the ball, near the centre, in space, with
+      // the possession balanced and no card or slide on screen.
+      const trial = buildMatch(opts);
+      warmUp(trial);
+      let bestIndex = 0, bestScore = -Infinity;
+      for (let i = 0; i < 6000; i++) {
+        trial.step(SIM.dt);
+        if (trial.state !== 'PLAY' || !trial.ballOwner) continue;
+        if (trial.players.some((p) => p.slideTime > 0)) continue;
+        if (trial.cardBanner && trial.cardBanner.time > 0) continue;
+        const b = trial.ball;
+        const [ph] = trial.possessionPercent();
+        const nearest = trial.players.reduce((d, p) => (p === trial.ballOwner ? d : Math.min(d, Math.hypot(p.x - b.x, p.y - b.y))), Infinity);
+        const crowd = trial.players.filter((p) => Math.hypot(p.x - b.x, p.y - b.y) < 5).length;
+        const lastEvent = trial.ticker.length ? trial.ticker[trial.ticker.length - 1].text : '';
+        const dullEvent = /Kick-off|own goal|Foul|card/i.test(lastEvent) ? 1.5 : 0;
+        // Mean nearest-neighbour distance: higher means the teams hold a shape
+        // instead of standing in a huddle.
+        let spacing = 0;
+        for (const p of trial.players) {
+          let nd = Infinity;
+          for (const q of trial.players) if (q !== p) nd = Math.min(nd, Math.hypot(q.x - p.x, q.y - p.y));
+          spacing += nd;
+        }
+        spacing /= trial.players.length;
+        const score = 4 - Math.abs(b.x) * 0.12 - Math.abs(b.y) * 0.1 - crowd * 0.35
+          + Math.min(nearest, 6) * 0.25 - Math.abs(ph - 50) * 0.02 - dullEvent
+          + Math.min(spacing, 9) * 0.45;
+        if (score > bestScore) { bestScore = score; bestIndex = i; }
+      }
+      // Second pass: replay the same seeded match up to that moment with the
+      // camera following it.
+      const match = buildMatch(opts);
       app.match = match; app.inMatch = true; app.mode = 'match';
       app.camera.setMode(query.cam != null ? query.cam : 1); // wide by default: the whole pitch
-      match.startMatch();
-      match.state = 'PLAY';
-      match.positionForKickoff(0, false);
-      match.state = 'PLAY';
-      runSteps(match, 1200, true);
-      // A held key so the controlled player is part of the action, not a statue.
-      FC.input.state.held.KeyW = true;
-      runSteps(match, 900, true);
-      FC.input.state.held.KeyW = false;
-      // Settle on a representative moment: the ball in the middle third with a
-      // carrier and nobody on the floor, so the cover shows open play rather
-      // than a throw-in at the touchline.
-      for (let i = 0; i < 3000; i++) {
+      warmUp(match);
+      for (let i = 0; i <= bestIndex; i++) {
         match.step(SIM.dt);
         app.camera.update(SIM.dt, match.ball, match.controlled, celebrationAmount(match));
-        const b = match.ball;
-        const busy = match.players.some((p) => p.slideTime > 0);
-        const [ph] = match.possessionPercent();
-        if (match.state === 'PLAY' && match.ballOwner && !busy && Math.abs(b.x) < 16 && Math.abs(b.y) < 12 && ph > 25 && ph < 75) break;
       }
       FC.ui.screen = null;
       app.frozen = true;
@@ -507,7 +540,17 @@
       }
       if (!match) throw new Error('goal shot: no goal found');
       app.match = match;
-      runSteps(match, 150, true);
+      // Let the celebration fully arrive so the scorers are in their arms-up
+      // pose, then frame the shot by hand: the goal at one side, the celebrating
+      // team across the rest, instead of the follow camera's ball-at-the-net view
+      // with a wall of crowd filling the frame.
+      runSteps(match, 260, true);
+      const mates = match.players.filter((p) => p.team === match.goalScorer.team);
+      const mx = mates.reduce((s, p) => s + p.x, 0) / mates.length;
+      const my = mates.reduce((s, p) => s + p.y, 0) / mates.length;
+      app.camera.x = U.clamp(match.ball.x * 0.35 + mx * 0.65, -40, 40);
+      app.camera.y = U.clamp(my * 0.7, -18, 18);
+      app.camera.zoom = 20;
       FC.ui.screen = null;
       app.frozen = true;
       return;

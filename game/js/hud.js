@@ -105,30 +105,33 @@
     const stopped = nearEnd ? '+' + Math.round(match.stoppageTime() / 60) : '';
     U.text(ctx, halfLabel + ' ' + stopped, clockX + 24, y + 37, { font: '700 10px system-ui, sans-serif', fill: COL.accent, align: 'center', baseline: 'middle' });
 
-    // Possession bar under the scoreboard.
+    // Possession bar under the scoreboard, on its own dark strip so the
+    // percentages stay readable over grass, crowd or a zoomed-in camera.
     const [ph, pa] = match.possessionPercent();
-    const by = y + h + 5;
+    const by = y + h + 6;
     const bw = w, bh = 5;
+    ctx.fillStyle = 'rgba(8,12,18,0.62)';
+    U.roundRect(ctx, x, by - 4, bw, 24, 5); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    U.roundRect(ctx, x, by, bw, bh, 2.5); ctx.fill();
+    U.roundRect(ctx, x + 4, by, bw - 8, bh, 2.5); ctx.fill();
     ctx.save();
-    U.roundRect(ctx, x, by, bw, bh, 2.5); ctx.clip();
+    U.roundRect(ctx, x + 4, by, bw - 8, bh, 2.5); ctx.clip();
     ctx.fillStyle = home.club.primary;
-    ctx.fillRect(x, by, bw * ph / 100, bh);
+    ctx.fillRect(x + 4, by, (bw - 8) * ph / 100, bh);
     ctx.fillStyle = away.club.primary;
-    ctx.fillRect(x + bw * ph / 100, by, bw * (1 - ph / 100), bh);
+    ctx.fillRect(x + 4 + (bw - 8) * ph / 100, by, (bw - 8) * (1 - ph / 100), bh);
     ctx.restore();
-    U.text(ctx, ph + '%', x + 4, by + bh + 10, { font: '700 9px system-ui, sans-serif', fill: COL.hudDim });
-    U.text(ctx, pa + '%', x + bw - 4, by + bh + 10, { font: '700 9px system-ui, sans-serif', fill: COL.hudDim, align: 'right' });
-    U.text(ctx, 'POSSESSION', x + bw / 2, by + bh + 10, { font: '700 9px system-ui, sans-serif', fill: COL.hudDim, align: 'center' });
+    U.text(ctx, ph + '%', x + 6, by + bh + 9, { font: '700 9px system-ui, sans-serif', fill: COL.hudDim });
+    U.text(ctx, pa + '%', x + bw - 6, by + bh + 9, { font: '700 9px system-ui, sans-serif', fill: COL.hudDim, align: 'right' });
+    U.text(ctx, 'POSSESSION', x + bw / 2, by + bh + 9, { font: '700 9px system-ui, sans-serif', fill: COL.hudDim, align: 'center' });
     ctx.restore();
   };
 
   // ---------------------------------------------------------------- ticker ---
   HUD.drawTicker = function (ctx, match, time) {
     // Only recent events: the clock is the accelerated match clock, so this
-    // window is about half a minute of real play.
-    const recent = match.ticker.filter((e) => match.clock - e.time < 900);
+    // window is about a dozen seconds of real play.
+    const recent = match.ticker.filter((e) => match.clock - e.time < 360);
     // The same line can be logged twice (a shot, then the goal it became):
     // keep only the newest of each exact text.
     const events = [];
@@ -288,25 +291,67 @@
     const t = Math.min(1, match.stateTime / 0.45);
     const scale = U.easeOutBack(t);
     const team = match.teams[match.lastGoalTeam];
+    const club = team.club;
     ctx.save();
-    ctx.translate(V.width / 2, 196);
+    ctx.translate(V.width / 2, 192);
     ctx.scale(scale, scale);
-    const grad = ctx.createLinearGradient(-320, 0, 320, 0);
+
+    // A soft glow in the scoring club's colour behind the band.
+    const glow = ctx.createRadialGradient(0, 0, 30, 0, 0, 380);
+    glow.addColorStop(0, U.rgba(club.primary, 0.30));
+    glow.addColorStop(1, U.rgba(club.primary, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(-380, -76, 760, 152);
+
+    // The band, fading out at both ends.
+    const grad = ctx.createLinearGradient(-350, 0, 350, 0);
     grad.addColorStop(0, 'rgba(6,10,16,0)');
-    grad.addColorStop(0.22, 'rgba(6,10,16,0.82)');
-    grad.addColorStop(0.78, 'rgba(6,10,16,0.82)');
+    grad.addColorStop(0.2, 'rgba(6,10,16,0.88)');
+    grad.addColorStop(0.8, 'rgba(6,10,16,0.88)');
     grad.addColorStop(1, 'rgba(6,10,16,0)');
     ctx.fillStyle = grad;
-    ctx.fillRect(-360, -46, 720, 92);
-    ctx.fillStyle = team.club.primary;
-    ctx.fillRect(-360, -2, 720, 4);
-    U.text(ctx, 'G O A L !', 0, -6, {
-      font: '900 54px system-ui, sans-serif', fill: '#ffffff', align: 'center', baseline: 'middle',
-      stroke: 'rgba(0,0,0,0.55)', strokeWidth: 8,
+    ctx.fillRect(-350, -44, 700, 96);
+
+    // Club-coloured hairlines top and bottom.
+    const line = ctx.createLinearGradient(-350, 0, 350, 0);
+    line.addColorStop(0, U.rgba(club.primary, 0));
+    line.addColorStop(0.5, U.rgba(club.primary, 0.95));
+    line.addColorStop(1, U.rgba(club.primary, 0));
+    ctx.fillStyle = line;
+    ctx.fillRect(-350, -44, 700, 2.5);
+    ctx.fillRect(-350, 49.5, 700, 2.5);
+
+    // Club badge and name across the top.
+    HUD.drawBadge(ctx, club, -104, -29, 24);
+    U.text(ctx, club.name.toUpperCase(), -88, -28, {
+      font: '800 13px system-ui, sans-serif', fill: 'rgba(255,255,255,0.82)', baseline: 'middle',
     });
-    const sub = (match.goalScorer.name || '') + (match.goalOwn ? ' (own goal)' : '') + '  ' + match.minuteLabel() + "'";
-    U.text(ctx, sub, 0, 33, { font: '700 16px system-ui, sans-serif', fill: COL.accent, align: 'center', baseline: 'middle' });
-    U.text(ctx, team.club.name.toUpperCase(), 0, -44, { font: '800 12px system-ui, sans-serif', fill: 'rgba(255,255,255,0.75)', align: 'center', baseline: 'middle' });
+
+    // GOAL! with a club-coloured drop behind the white lettering.
+    U.text(ctx, 'GOAL!', 4, 5, {
+      font: '900 58px system-ui, sans-serif', fill: U.rgba(club.primary, 0.85), align: 'center', baseline: 'middle',
+    });
+    U.text(ctx, 'GOAL!', 0, 0, {
+      font: '900 58px system-ui, sans-serif', fill: '#ffffff', align: 'center', baseline: 'middle',
+      stroke: 'rgba(0,0,0,0.45)', strokeWidth: 6,
+    });
+
+    // Scorer and minute in a dark pill with the club colour at its left edge.
+    const name = (match.goalScorer.name || '') + (match.goalOwn ? '  (own goal)' : '');
+    const minute = match.minuteLabel() + "'";
+    ctx.font = '800 15px system-ui, sans-serif';
+    const pillW = ctx.measureText(name).width + 92;
+    U.roundRect(ctx, -pillW / 2, 25, pillW, 26, 13);
+    ctx.fillStyle = 'rgba(8,12,18,0.92)';
+    ctx.fill();
+    ctx.save();
+    U.roundRect(ctx, -pillW / 2, 25, pillW, 26, 13);
+    ctx.clip();
+    ctx.fillStyle = club.primary;
+    ctx.fillRect(-pillW / 2, 25, 7, 26);
+    ctx.restore();
+    U.text(ctx, name, -pillW / 2 + 16, 38, { font: '800 15px system-ui, sans-serif', fill: '#ffffff', baseline: 'middle' });
+    U.text(ctx, minute, pillW / 2 - 14, 38, { font: '900 15px system-ui, sans-serif', fill: COL.accent, align: 'right', baseline: 'middle' });
     ctx.restore();
   };
 

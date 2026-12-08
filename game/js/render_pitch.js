@@ -45,7 +45,7 @@
     for (let i = 0; i < 20; i++) {
       const x0 = -HALF_L + i * stripe;
       if (x0 > HALF_L) break;
-      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.05)';
+      g.fillStyle = i % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.075)';
       g.fillRect(x0, -hM / 2, Math.min(stripe, HALF_L - x0), hM);
     }
 
