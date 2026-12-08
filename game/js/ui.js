@@ -182,19 +182,33 @@
     UI.items.forEach((item, i) => {
       const yy = y + i * itemH;
       const selected = i === UI.index;
+      const h = itemH - 6;
+      const mid = yy + h / 2;
+      // Pill: a warm gradient and soft glow when selected, a quiet slate otherwise.
       ctx.save();
-      U.roundRect(ctx, x, yy, w, itemH - 6, 7);
-      ctx.fillStyle = selected ? 'rgba(245,197,66,0.16)' : 'rgba(255,255,255,0.035)';
+      U.roundRect(ctx, x, yy, w, h, 7);
+      if (selected) {
+        const g = ctx.createLinearGradient(x, yy, x + w, yy);
+        g.addColorStop(0, 'rgba(245,197,66,0.24)');
+        g.addColorStop(1, 'rgba(245,197,66,0.06)');
+        ctx.fillStyle = g;
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.035)';
+      }
       ctx.fill();
       if (selected) {
         ctx.strokeStyle = 'rgba(245,197,66,0.8)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
-        ctx.fillStyle = COL.accent;
-        ctx.fillRect(x, yy + 8, 3, itemH - 22);
       }
       ctx.restore();
-      U.text(ctx, item.label, x + 18, yy + (itemH - 6) / 2, {
+      if (selected) {
+        ctx.fillStyle = COL.accent;
+        U.roundRect(ctx, x, yy + 8, 3, h - 16, 1.5);
+        ctx.fill();
+        U.text(ctx, '▸', x + 11, mid, { font: '700 12px system-ui, sans-serif', fill: COL.accent, baseline: 'middle' });
+      }
+      U.text(ctx, item.label, x + (selected ? 28 : 18), mid, {
         font: '700 15px system-ui, sans-serif', fill: selected ? '#fff' : COL.hudText,
         baseline: 'middle',
       });
@@ -202,14 +216,11 @@
         const val = item.get();
         const opt = item.options.find((o) => o.value === val);
         const label = opt ? opt.label : String(val);
-        U.text(ctx, label, x + w - 18, yy + (itemH - 6) / 2, {
+        U.text(ctx, selected ? '◂ ' + label + ' ▸' : label, x + w - 18, mid, {
           font: '700 14px system-ui, sans-serif', fill: COL.accent, align: 'right', baseline: 'middle',
         });
-        U.text(ctx, '<', x + w - 18 - ctx.measureText(label).width - 18, yy + (itemH - 6) / 2, {
-          font: '700 12px system-ui, sans-serif', fill: COL.hudDim, align: 'right', baseline: 'middle',
-        });
       }
-      UI.rects.push({ x, y: yy, w, h: itemH - 6 });
+      UI.rects.push({ x, y: yy, w, h });
     });
   }
 
@@ -226,6 +237,13 @@
 
   function drawTitleBlock(ctx, time) {
     const cx = V.width / 2;
+    // Warm floodlight glow behind the wordmark.
+    const glow = ctx.createRadialGradient(cx, 190, 20, cx, 190, 340);
+    glow.addColorStop(0, 'rgba(245,197,66,0.16)');
+    glow.addColorStop(1, 'rgba(245,197,66,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - 360, 0, 720, 330);
+
     U.text(ctx, 'FLOODLIGHT', cx, 150, {
       font: '900 74px system-ui, sans-serif', fill: '#f4f6f7', align: 'center', baseline: 'middle',
       stroke: 'rgba(0,0,0,0.6)', strokeWidth: 10,
@@ -234,19 +252,50 @@
       font: '900 74px system-ui, sans-serif', fill: COL.accent, align: 'center', baseline: 'middle',
       stroke: 'rgba(0,0,0,0.6)', strokeWidth: 10,
     });
-    U.text(ctx, 'NIGHT-MATCH ARCADE FOOTBALL', cx, 258, {
+    // Accent rule fading out at both ends.
+    const rule = ctx.createLinearGradient(cx - 190, 0, cx + 190, 0);
+    rule.addColorStop(0, 'rgba(245,197,66,0)');
+    rule.addColorStop(0.5, 'rgba(245,197,66,0.85)');
+    rule.addColorStop(1, 'rgba(245,197,66,0)');
+    ctx.fillStyle = rule;
+    ctx.fillRect(cx - 190, 242, 380, 2);
+    U.text(ctx, 'NIGHT-MATCH ARCADE FOOTBALL', cx, 260, {
       font: '700 13px system-ui, sans-serif', fill: 'rgba(255,255,255,0.6)', align: 'center', baseline: 'middle',
     });
-    // A little decorative ball.
-    const bx = cx, by = 100;
+
+    // A slowly turning football above the wordmark.
     ctx.save();
-    ctx.translate(bx, by);
-    ctx.fillStyle = '#fff';
+    ctx.translate(cx, 92);
+    ctx.rotate(Math.sin(time * 0.35) * 0.5);
+    ctx.fillStyle = '#f6f7f8';
     ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.fillStyle = '#1b2026';
-    U.polygon(ctx, 0, 0, 6.5, 5, time * 0.4);
+    U.polygon(ctx, 0, 0, 6.5, 5, -Math.PI / 2);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(27,32,38,0.75)';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * 6.5, Math.sin(a) * 6.5);
+      ctx.lineTo(Math.cos(a) * 14, Math.sin(a) * 14);
+      ctx.stroke();
+    }
     ctx.restore();
+  }
+
+  // The eight clubs as a strip on the main menu, so the roster reads at a glance.
+  function drawClubStrip(ctx) {
+    const clubs = FC.clubs;
+    const size = 26, gap = 54;
+    const x0 = V.width / 2 - ((clubs.length - 1) * gap) / 2;
+    clubs.forEach((club, i) => FC.hud.drawBadge(ctx, club, x0 + i * gap, 640, size, 0.92));
+    U.text(ctx, 'EIGHT CLUBS   ·   THREE FORMATIONS   ·   FULL MATCHES', V.width / 2, 674, {
+      font: '700 11px system-ui, sans-serif', fill: 'rgba(255,255,255,0.5)', align: 'center', baseline: 'middle',
+    });
   }
 
   function drawFooter(ctx, text) {
@@ -356,6 +405,7 @@
       drawAttractBackdrop(ctx, app, time);
       drawTitleBlock(ctx, time);
       drawMenuList(ctx, app, V.width / 2 - 170, 330, 340, 52);
+      drawClubStrip(ctx);
       drawFooter(ctx, 'Arrow keys / WASD to choose  -  Enter to select  -  Mouse works too');
       return;
     }

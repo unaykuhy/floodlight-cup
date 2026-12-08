@@ -38,8 +38,9 @@
       addShake(amount) { this.shake = Math.min(1.4, this.shake + amount); },
       addPunch(amount) { this.punch = Math.min(1, this.punch + amount); },
 
-      update(dt, ball, controlled) {
+      update(dt, ball, controlled, celebration) {
         const m = this.mode;
+        const celeb = U.clamp(celebration || 0, 0, 1);
         let tx = ball.x, ty = ball.y * 0.72;
         if (controlled && m.name !== 'Wide') {
           tx = tx * 0.75 + controlled.x * 0.25;
@@ -49,18 +50,23 @@
         tx += U.clamp(ball.vx * 0.25, -6, 6) * ahead;
         ty += U.clamp(ball.vy * 0.25, -4, 4) * ahead;
 
-        if (m.name === 'Wide') {
+        if (m.name === 'Wide' && celeb < 0.5) {
           tx = 0; ty = 0;
         }
-        // Keep the pitch roughly framed.
-        tx = U.clamp(tx, -FC.config.pitch.length / 2 + 14, FC.config.pitch.length / 2 - 14);
-        ty = U.clamp(ty, -FC.config.pitch.width / 2 + 10, FC.config.pitch.width / 2 - 10);
+        // Keep the pitch roughly framed; a goal celebration may push right up to
+        // the goal line so the net, the keeper and the celebrating players fill it.
+        const marginX = 14 - celeb * 12;
+        const marginY = 10 - celeb * 6;
+        tx = U.clamp(tx, -FC.config.pitch.length / 2 + marginX, FC.config.pitch.length / 2 - marginX);
+        ty = U.clamp(ty, -FC.config.pitch.width / 2 + marginY, FC.config.pitch.width / 2 - marginY);
 
         this.x = U.approach(this.x, tx, C.smoothing, dt);
         this.y = U.approach(this.y, ty, C.smoothing, dt);
 
         const speed = Math.hypot(ball.vx, ball.vy);
-        const targetZoom = U.clamp(m.zoom - speed * 0.06 * (m.zoomMax - m.zoomMin) / 3, m.zoomMin, m.zoomMax);
+        const baseZoom = U.clamp(m.zoom - speed * 0.06 * (m.zoomMax - m.zoomMin) / 3, m.zoomMin, m.zoomMax);
+        // Push in on a goal for the celebration, then ease back for the kickoff.
+        const targetZoom = baseZoom * (1 + celeb * 0.85);
         this.zoom = U.approach(this.zoom, targetZoom * (1 + this.punch * 0.12), C.zoomSmoothing, dt);
         this.oblique = U.approach(this.oblique, m.oblique, 3, dt);
 

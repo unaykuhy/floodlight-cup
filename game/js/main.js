@@ -221,7 +221,9 @@
 
     match.step(dt);
     app.replay.record(match, dt);
-    app.camera.update(dt, match.ball, match.controlled);
+    // Push the camera in on a goal, then let it settle back for the kickoff.
+    const celebration = match.state === 'GOAL' ? U.clamp((match.stateTime - 0.3) / 1.4, 0, 1) : 0;
+    app.camera.update(dt, match.ball, match.controlled, celebration);
     FC.fx.update(dt);
     FC.audio.update(dt);
 
@@ -331,8 +333,15 @@
   // ----------------------------------------------------------------- shots ---
   // Deterministic scenes for screenshots: set up, run a fixed number of ticks,
   // then freeze so the capture is stable.
-  function runSteps(match, n) {
-    for (let i = 0; i < n; i++) match.step(SIM.dt);
+  function celebrationAmount(match) {
+    return match.state === 'GOAL' ? U.clamp((match.stateTime - 0.3) / 1.4, 0, 1) : 0;
+  }
+
+  function runSteps(match, n, withCamera) {
+    for (let i = 0; i < n; i++) {
+      match.step(SIM.dt);
+      if (withCamera) app.camera.update(SIM.dt, match.ball, match.controlled, celebrationAmount(match));
+    }
   }
 
   function setupShot(name) {
@@ -341,26 +350,41 @@
       return;
     }
     if (name === 'play') {
-      const match = buildMatch({ humanSide: null, seed: 7, halfSeconds: 90 });
+      const match = buildMatch({ humanSide: 0, seed: 7, halfSeconds: 90 });
       app.match = match; app.inMatch = true; app.mode = 'match';
       app.camera.setMode(query.cam != null ? query.cam : 1); // wide by default: the whole pitch
       match.startMatch();
       match.state = 'PLAY';
       match.positionForKickoff(0, false);
       match.state = 'PLAY';
-      runSteps(match, 2400);
+      runSteps(match, 1200, true);
+      // A held key so the controlled player is part of the action, not a statue.
+      FC.input.state.held.KeyW = true;
+      runSteps(match, 900, true);
+      FC.input.state.held.KeyW = false;
       FC.ui.screen = null;
       app.frozen = true;
       return;
     }
     if (name === 'goal') {
-      const match = buildMatch({ humanSide: null, seed: 11, halfSeconds: 180, drawRule: 'level' });
-      app.match = match; app.inMatch = true; app.mode = 'match';
-      app.camera.setMode(0);
-      match.startMatch();
-      let guard = 0;
-      while (match.state !== 'GOAL' && guard++ < 120 * 240) match.step(SIM.dt);
-      runSteps(match, 150);
+      // Prefer a goal by an attacker over an own goal for the celebration shot.
+      let match = null;
+      for (let seed = 11; seed < 34 && !match; seed++) {
+        const candidate = buildMatch({ humanSide: null, seed, halfSeconds: 180, drawRule: 'level' });
+        app.match = candidate; app.inMatch = true; app.mode = 'match';
+        app.camera.reset();
+        app.camera.setMode(0);
+        candidate.startMatch();
+        let guard = 0;
+        while (candidate.state !== 'GOAL' && guard++ < 120 * 240) {
+          candidate.step(SIM.dt);
+          app.camera.update(SIM.dt, candidate.ball, candidate.controlled, 0);
+        }
+        if (candidate.state === 'GOAL' && !candidate.goalOwn) match = candidate;
+      }
+      if (!match) throw new Error('goal shot: no goal found');
+      app.match = match;
+      runSteps(match, 150, true);
       FC.ui.screen = null;
       app.frozen = true;
       return;

@@ -15,6 +15,7 @@
   const PR = {};
   let groundCanvas = null;
   let crowdCanvas = null;
+  let sideCrowdCanvas = null;
   let crowdSeed = 12345;
 
   // ------------------------------------------------------------- ground ------
@@ -109,51 +110,96 @@
   }
 
   // ------------------------------------------------------------- crowd -------
-  function buildCrowd(width, height) {
+  // Spectators as small silhouettes (shoulders + head) grouped in colour blocks,
+  // with stair aisles, tier lips and the odd flag: it should read as a crowd of
+  // people rather than noise when the stand is stretched across the screen.
+  function buildCrowd(width, height, tiers) {
     const cv = document.createElement('canvas');
     cv.width = width; cv.height = height;
     const g = cv.getContext('2d');
-    const rng = U.makeRng(crowdSeed);
+    const rng = U.makeRng(crowdSeed + (tiers || 0) * 31);
     const grad = g.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, '#0a1118');
-    grad.addColorStop(0.5, '#18222d');
-    grad.addColorStop(1, '#0b1218');
+    grad.addColorStop(0, '#070d13');
+    grad.addColorStop(0.5, '#101923');
+    grad.addColorStop(1, '#080f15');
     g.fillStyle = grad;
     g.fillRect(0, 0, width, height);
 
-    const tiers = 3;
+    tiers = tiers || 3;
     const tierH = height / tiers;
+    const seatW = 8, rowH = 11;
     for (let tier = 0; tier < tiers; tier++) {
       const y0 = tier * tierH;
-      // Spectators, in colour clusters that read as blocks of fans.
-      const rowH = 9;
-      for (let y = y0 + 6; y < y0 + tierH - 4; y += rowH) {
-        const clusterHue = Math.floor(rng() * COL.crowd.length);
-        for (let x = 2; x < width; x += 7) {
-          if (rng() < 0.18) continue;
-          // Aisle every ~140 px stays mostly empty.
-          if (x % 140 < 6) continue;
-          const cluster = (Math.floor(x / 110) + clusterHue) % COL.crowd.length;
-          const col = COL.crowd[(cluster + (rng() < 0.12 ? 1 : 0)) % COL.crowd.length];
-          g.fillStyle = U.rgba(col, 0.7 + rng() * 0.3);
-          const jx = x + rng.range(-1, 1);
-          const jy = y + rng.range(-1, 1);
-          g.fillRect(jx, jy, 3.4, 4);
-          g.fillRect(jx + 0.4, jy + 4, 2.6, 2.2);
+      let blockHue = Math.floor(rng() * COL.crowd.length);
+      for (let y = y0 + 5; y < y0 + tierH - 6; y += rowH) {
+        if (rng() < 0.07) continue; // an empty row now and then
+        if (rng() < 0.25) blockHue = Math.floor(rng() * COL.crowd.length);
+        const depth = (y - y0) / tierH; // 0 at the back of the tier, 1 at its front
+        for (let x = 0; x < width; x += seatW) {
+          if (x % 176 < 8) continue; // stair aisles
+          if (rng() < 0.13) continue; // empty seats
+          const block = Math.floor(x / 128);
+          const hue = (blockHue + block + (rng() < 0.07 ? 1 : 0)) % COL.crowd.length;
+          g.fillStyle = U.rgba(COL.crowd[hue], 0.3 + depth * 0.45 + rng() * 0.18);
+          const jx = x + rng.range(-0.6, 0.6);
+          g.fillRect(jx, y, 4.6, 4.2); // shoulders
+          g.beginPath();
+          g.arc(jx + 2.3, y - 1.3, 1.5, 0, Math.PI * 2); // head
+          g.fill();
         }
       }
+      // A handful of fans hold up flags and scarves.
+      for (let f = 0; f < width / 200; f++) {
+        const fx = rng() * width;
+        const fy = y0 + 10 + rng() * (tierH - 22);
+        g.fillStyle = U.rgba(COL.crowd[Math.floor(rng() * COL.crowd.length)], 0.8);
+        g.beginPath();
+        g.moveTo(fx, fy); g.lineTo(fx + 10, fy + 2.5); g.lineTo(fx, fy + 5);
+        g.closePath();
+        g.fill();
+        g.fillStyle = 'rgba(225,228,232,0.45)';
+        g.fillRect(fx - 0.7, fy - 4, 1.4, 9);
+      }
       // Front lip of each tier catches the floodlights.
-      g.fillStyle = 'rgba(180,195,210,0.10)';
+      g.fillStyle = 'rgba(170,185,205,0.10)';
       g.fillRect(0, y0 + tierH - 4, width, 2);
-      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.fillStyle = 'rgba(0,0,0,0.6)';
       g.fillRect(0, y0 + tierH - 2, width, 3);
     }
     return cv;
   }
 
+  // A cheap deterministic hash for scattering camera flashes.
+  function hash01(n) {
+    const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  }
+
+  // Camera flashes twinkling in a stand, drawn over the crowd texture.
+  function drawCameraFlashes(ctx, x, y, w, h, time, salt) {
+    for (let i = 0; i < 3; i++) {
+      const period = 1.7 + i * 0.9;
+      const t = time + i * 0.77 + salt;
+      const phase = t % period;
+      if (phase > 0.22) continue;
+      const k = Math.floor(t / period) + i * 100 + salt;
+      const fx = x + hash01(k) * w;
+      const fy = y + (0.15 + hash01(k + 0.5) * 0.7) * h;
+      const a = Math.sin((phase / 0.22) * Math.PI);
+      ctx.fillStyle = `rgba(255,252,235,${0.14 * a})`;
+      ctx.beginPath(); ctx.arc(fx, fy, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = `rgba(255,255,245,${0.9 * a})`;
+      ctx.beginPath(); ctx.arc(fx, fy, 2.1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   PR.init = function () {
     groundCanvas = buildGround();
     crowdCanvas = buildCrowd(1600, 132);
+    // A tall texture for the stands behind the goal lines, which can fill the
+    // whole screen height when the camera pushes in: tiling the short one would
+    // show its seams.
+    sideCrowdCanvas = buildCrowd(512, 720, 7);
   };
 
   // ------------------------------------------------------------- stadium -----
@@ -199,6 +245,7 @@
     wash.addColorStop(1, 'rgba(0,0,0,0.25)');
     ctx.fillStyle = wash;
     ctx.fillRect(left - sideStandW, top - standH, (right - left) + sideStandW * 2, standH);
+    drawCameraFlashes(ctx, left - sideStandW, top - standH, (right - left) + sideStandW * 2, standH, time, 1);
     // Roof shadow.
     const roof = ctx.createLinearGradient(0, top - standH, 0, top - standH + 26);
     roof.addColorStop(0, 'rgba(0,0,0,0.85)');
@@ -223,6 +270,7 @@
     ctx.closePath();
     ctx.clip();
     if (crowdCanvas) ctx.drawImage(crowdCanvas, left - sideStandW, bottom - 2, (right - left) + sideStandW * 2, bottomH);
+    drawCameraFlashes(ctx, left - sideStandW, bottom, (right - left) + sideStandW * 2, bottomH * 0.7, time, 7);
     const nearShadow = ctx.createLinearGradient(0, bottom, 0, bottom + bottomH);
     nearShadow.addColorStop(0, 'rgba(0,0,0,0.15)');
     nearShadow.addColorStop(0.4, 'rgba(0,0,0,0.55)');
@@ -232,23 +280,40 @@
     ctx.restore();
 
     // --- side stands ---
+    // These sit behind the goal lines. They reach the screen edge however far
+    // the camera has pushed in, and their crowd texture tiles at its own size
+    // (a stretched copy would smear when the stand is taller than the screen).
     for (const side of [-1, 1]) {
       const edgeX = side < 0 ? left : right;
+      const room = side < 0 ? edgeX + 60 : V.width - edgeX + 60;
+      const sw = U.clamp(room, 0, 900);
+      if (sw <= 1) continue;
+      const sx = side < 0 ? edgeX - sw : edgeX;
+      const sy = top - standH * 0.5;
+      const sh = (bottom - top) + standH * 0.5 + bottomH * 0.6;
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(edgeX + side * 2, top);
-      ctx.lineTo(edgeX + side * sideStandW, top - standH * 0.5);
-      ctx.lineTo(edgeX + side * sideStandW, bottom + bottomH * 0.6);
+      ctx.lineTo(edgeX + side * sw, top - standH * 0.5);
+      ctx.lineTo(edgeX + side * sw, bottom + bottomH * 0.6);
       ctx.lineTo(edgeX + side * 2, bottom);
       ctx.closePath();
       ctx.clip();
-      if (crowdCanvas) ctx.drawImage(crowdCanvas, Math.min(edgeX, edgeX + side * sideStandW), top - standH * 0.5, sideStandW, (bottom - top) + standH * 0.5 + bottomH * 0.6);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.fillRect(Math.min(edgeX, edgeX + side * sideStandW), top - standH * 0.5, sideStandW, (bottom - top) + standH);
+      ctx.fillStyle = '#0a1118';
+      ctx.fillRect(sx, sy, sw, sh);
+      if (sideCrowdCanvas) {
+        ctx.fillStyle = ctx.createPattern(sideCrowdCanvas, 'repeat');
+        ctx.fillRect(sx, sy, sw, sh);
+      }
+      const sideShade = ctx.createLinearGradient(edgeX, 0, sx + sw, 0);
+      sideShade.addColorStop(0, 'rgba(0,0,0,0.35)');
+      sideShade.addColorStop(1, 'rgba(0,0,0,0.7)');
+      ctx.fillStyle = sideShade;
+      ctx.fillRect(sx, sy, sw, sh);
       ctx.restore();
       // Roof line.
       ctx.fillStyle = '#05090d';
-      ctx.fillRect(Math.min(edgeX, edgeX + side * sideStandW), top - standH * 0.5 - 6, sideStandW, 8);
+      ctx.fillRect(sx, top - standH * 0.5 - 6, sw, 8);
     }
 
     // Floodlight towers at the four corners.
