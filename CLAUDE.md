@@ -116,6 +116,7 @@ screenshots/                     4 real renders of the game, first by name the c
 - [x] Human-style playthrough in the browser (menu -> setup -> kickoff -> movement -> on-ball actions -> pause -> resume), driven over CDP.
 - [x] Pause/resume, window sizes (800x700, 1366x768, 1280x720, 1920x1080, 2560x1080), file:// loading, no network requests; dead code removed, no debug logs or TODOs.
 - [x] Keeper positioning fixed (2026-12-08 11:45 UTC): keepers stood behind their own goal line because of a sign error; the level's keeper skill now scales how far they come out and dive. 90/90 soak still passes and the screenshots were re-captured.
+- [x] Penalty input fixed (2026-12-08 12:05 UTC): holding K charged a penalty but releasing it never took the kick (only J did); releasing K or clicking now shoots. Verified in the browser, 90/90 soak still passes, UI flows (settings, cup to trophy, pause/restart/quit, full-time rematch) checked headlessly with no console errors.
 
 ### PHASE 8 - FINAL SUBMISSION AND PINNING
 - [x] Re-capture the 4 screenshots from the final build (2026-12-08 10:44 UTC); 90/90 soak matches pass; dossier rebuilt (766 KB).
