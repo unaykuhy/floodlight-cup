@@ -35,7 +35,7 @@ To build the hand-in dossier: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.
 
 - Eleven a side with 4-4-2, 4-3-3 and 3-5-2 formations that shift with the ball, pressing, marking and support runs, and Easy / Normal / Hard AI.
 - A full match: intro, kickoff, live play, goal celebrations with a replay, throw-ins, goal kicks, corners, free kicks, penalties, half time, stoppage time and full time.
-- Fouls, yellow and red cards, a defensive wall for free kicks, aimable penalties, and an optional penalty shootout when a match is level.
+- Fouls, yellow and red cards, a defensive wall for free kicks, aimable penalties, and an optional penalty shootout when a match is level (also a quick-play shootout from the main menu).
 - 3D ball flight (gravity, bounce, drag, spin), posts and nets, headers, volleys, keepers who dive and parry.
 - A broadcast HUD: scoreboard with badges, clock and half, possession bar, event ticker, radar, stamina and shot power.
 - A floodlit stadium drawn entirely on canvas: mowing stripes, animated crowd, advertising boards, light cones and shadows.
