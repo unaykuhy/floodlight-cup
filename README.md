@@ -39,7 +39,7 @@ To build the hand-in dossier: `mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.
 - 3D ball flight (gravity, bounce, drag, spin), posts and nets, headers, volleys, keepers who dive and parry.
 - A broadcast HUD: scoreboard with badges, clock and half, possession bar, event ticker, radar, stamina and shot power.
 - A floodlit stadium drawn entirely on canvas: mowing stripes, animated crowd, advertising boards, light cones and shadows.
-- Menus for match setup, settings, pause, how to play and the full-time stats card with Man of the Match.
+- Menus for match setup, settings (volumes, camera, full or reduced motion), pause, how to play and the full-time stats card with Man of the Match.
 - A cup mode: an eight-club knockout bracket where you play your own fixtures and the rest are quick-simulated, ending in a trophy screen.
 
 ## Structure

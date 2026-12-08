@@ -111,6 +111,7 @@
       { label: 'Effects volume', options: [0, 0.25, 0.5, 0.75, 1].map((v) => ({ value: v, label: Math.round(v * 100) + '%' })), get: () => audio ? audio.volumes.sfx : 0.9, set: (v) => audio && audio.setVolume('sfx', v) },
       { label: 'Music volume', options: [0, 0.25, 0.5, 0.75, 1].map((v) => ({ value: v, label: Math.round(v * 100) + '%' })), get: () => audio ? audio.volumes.music : 0.45, set: (v) => audio && audio.setVolume('music', v) },
       { label: 'Camera', options: CAMERAS.map((c, i) => ({ value: i, label: c })), get: () => app.camera.modeIndex, set: (v) => app.camera.setMode(v) },
+      { label: 'Motion', options: [{ value: false, label: 'Full' }, { value: true, label: 'Reduced' }], get: () => app.settings.reducedMotion, set: (v) => { app.settings.reducedMotion = v; } },
       { label: 'Back', action: () => (app.inMatch ? UI.openPause(app) : UI.openMain()) },
     ]);
   };

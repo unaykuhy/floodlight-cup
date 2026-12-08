@@ -38,7 +38,7 @@
     time: 0,
     frozen: false,
     hintsAlpha: 1,
-    settings: { muted: false },
+    settings: { muted: false, reducedMotion: false },
     lastMatchOptions: null,
     soakReport: null,
   };
@@ -126,12 +126,13 @@
     });
     match.camera = app.camera;
     match.onGoal = () => {
+      if (app.settings.reducedMotion) return; // no shake, punch, auto replay or confetti
       app.camera.addShake(0.35);
       app.camera.addPunch(0.5);
       if (app.replay) app.replay.start('Goal replay', 1, 3.2);
       bigConfetti();
     };
-    match.onShot = () => app.camera.addShake(0.08);
+    match.onShot = () => { if (!app.settings.reducedMotion) app.camera.addShake(0.08); };
     match.onFullTime = () => {
       if (match.shootout) return; // the shootout's own end is handled by the loop
       if (match.drawRule === 'shootout' && match.teams[0].score === match.teams[1].score) {

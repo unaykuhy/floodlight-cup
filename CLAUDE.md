@@ -105,8 +105,8 @@ screenshots/                     4 real renders of the game, first by name the c
 - [ ] 3 review loops: capture, critique (10 weakest things), fix, re-capture.
 
 ### PHASE 6 - SHOWCASE (only if more than 3 h remain when reached)
-- [ ] Instant replay after goals + R on demand; cup mode; local 2-player; watch goals; reduced motion.
-- [ ] Each feature works completely or is left out.
+- [x] Instant replay after goals + R on demand (replay.js); cup mode (eight-club bracket, cup.js); quick-play penalty shootout; reduced-motion setting (skips shake, zoom punch, auto goal replay and confetti).
+- [x] Each feature works completely or is left out: local 2-player and "watch goals" highlights are left out (not attempted, so nothing half-built ships).
 
 ### PHASE 7 - HARDENING
 - [x] selftest.js: 30 seeded AI-vs-AI matches per difficulty at high speed; fail on exceptions/console errors, NaN, no full time, ball dead >10 s, player stuck >5 s, implausible stats; fix root causes (90/90 pass).
