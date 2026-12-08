@@ -314,6 +314,8 @@
       }
       if (this.particles.length > 600) this.particles.splice(0, this.particles.length - 600);
     },
+    /** Drop every live particle (used when a scene is rebuilt from scratch). */
+    clear() { this.particles.length = 0; },
     update(dt) {
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];

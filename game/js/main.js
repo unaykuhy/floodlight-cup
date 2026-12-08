@@ -482,9 +482,13 @@
       // the possession balanced and no card or slide on screen.
       const trial = buildMatch(opts);
       warmUp(trial);
-      let bestIndex = 0, bestScore = -Infinity;
+      let bestIndex = 0, bestScore = -Infinity, lastGoalStep = -Infinity;
       for (let i = 0; i < 6000; i++) {
         trial.step(SIM.dt);
+        if (trial.state === 'GOAL') lastGoalStep = i;
+        // Skip the few seconds after a goal: confetti still falls and the
+        // restart huddle reads as chaos rather than live play.
+        if (i - lastGoalStep < 600) continue;
         if (trial.state !== 'PLAY' || !trial.ballOwner) continue;
         if (trial.players.some((p) => p.slideTime > 0)) continue;
         if (trial.cardBanner && trial.cardBanner.time > 0) continue;
@@ -514,8 +518,10 @@
       app.match = match; app.inMatch = true; app.mode = 'match';
       app.camera.setMode(query.cam != null ? query.cam : 1); // wide by default: the whole pitch
       warmUp(match);
+      FC.fx.clear(); // fast-forwarding never ages particles: drop the warm-up's frozen confetti
       for (let i = 0; i <= bestIndex; i++) {
         match.step(SIM.dt);
+        FC.fx.update(SIM.dt); // age particles as the live loop would, so no stale confetti is frozen mid-air
         app.camera.update(SIM.dt, match.ball, match.controlled, celebrationAmount(match));
       }
       FC.ui.screen = null;
