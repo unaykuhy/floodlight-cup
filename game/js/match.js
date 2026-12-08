@@ -707,10 +707,27 @@
       if (!this.controlled || this.controlled.team !== team) {
         this.controlled = this.autoSwitchTarget(team);
       }
-      // Auto-switch when the controlled player is far from the action.
-      if (this.switchCooldown <= 0 && this.ballOwner && this.ballOwner.team === team && this.ballOwner !== this.controlled) {
-        this.controlled = this.ballOwner;
-        this.switchCooldown = 1.2;
+      // Auto-switch when the controlled player is far from the action: to the
+      // carrier when attacking, to the best-placed defender when the other
+      // team has it or the ball is loose. The cooldown and the margin keep it
+      // from fighting a switch the player made on purpose.
+      if (this.switchCooldown <= 0) {
+        if (this.ballOwner && this.ballOwner.team === team) {
+          if (this.ballOwner !== this.controlled) {
+            this.controlled = this.ballOwner;
+            this.switchCooldown = 1.2;
+          }
+        } else {
+          const nearest = this.autoSwitchTarget(team);
+          if (nearest && nearest !== this.controlled) {
+            const dc = Math.hypot(this.controlled.x - this.ball.x, this.controlled.y - this.ball.y);
+            const dn = Math.hypot(nearest.x - this.ball.x, nearest.y - this.ball.y);
+            if (dn + 3 < dc) {
+              this.controlled = nearest;
+              this.switchCooldown = 1;
+            }
+          }
+        }
       }
       for (const p of this.players) p.controlled = p === this.controlled;
       this.humanPlayer = this.controlled;

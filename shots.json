@@ -1,6 +1,6 @@
 [
-  { "name": "1-menu.jpg", "query": "?shot=menu&seed=7" },
-  { "name": "2-play.jpg", "query": "?shot=play&seed=7" },
-  { "name": "3-goal.jpg", "query": "?shot=goal&seed=7" },
-  { "name": "4-fulltime.jpg", "query": "?shot=fulltime&seed=7" }
+  { "file": "screenshots/1-wide-play.jpg", "query": "?shot=play&seed=7", "scene": "wide live play: whole pitch, both goals, both teams, ball, scoreboard and clock" },
+  { "file": "screenshots/2-goal-celebration.jpg", "query": "?shot=goal&seed=7", "scene": "a goal: celebration pose, GOAL banner with scorer and minute, confetti" },
+  { "file": "screenshots/3-full-time.jpg", "query": "?shot=fulltime&seed=7", "scene": "the full-time card: score, scorers, stat bars, Man of the Match, rematch buttons" },
+  { "file": "screenshots/4-main-menu.jpg", "query": "?shot=menu&seed=7", "scene": "the main menu over a live attract match, with the club badges row" }
 ]

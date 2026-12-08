@@ -412,6 +412,17 @@
       FC.input.state.held.KeyW = true;
       runSteps(match, 900, true);
       FC.input.state.held.KeyW = false;
+      // Settle on a representative moment: the ball in the middle third with a
+      // carrier and nobody on the floor, so the cover shows open play rather
+      // than a throw-in at the touchline.
+      for (let i = 0; i < 3000; i++) {
+        match.step(SIM.dt);
+        app.camera.update(SIM.dt, match.ball, match.controlled, celebrationAmount(match));
+        const b = match.ball;
+        const busy = match.players.some((p) => p.slideTime > 0);
+        const [ph] = match.possessionPercent();
+        if (match.state === 'PLAY' && match.ballOwner && !busy && Math.abs(b.x) < 16 && Math.abs(b.y) < 12 && ph > 25 && ph < 75) break;
+      }
       FC.ui.screen = null;
       app.frozen = true;
       return;
