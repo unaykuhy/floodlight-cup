@@ -37,6 +37,19 @@
       maxStepsPerFrame: 8,
     },
 
+    // Adaptive render quality: when frames get slower than downMs the backing
+    // store shrinks (to minScale at the lowest), and it grows back under upMs.
+    perf: {
+      minScale: 0.7,
+      windowFrames: 90,
+      downMs: 18.5,    // about 54 FPS: below a healthy 60 Hz frame (16.7 ms)
+      upMs: 13.5,      // about 74 FPS
+      downFactor: 0.85,
+      upFactor: 1.08,
+      hitchMs: 50,        // a single slow frame counts as at most this much
+      probeSeconds: 20,   // try a higher resolution again this often
+    },
+
     // Ball physics (SI units, metres and seconds).
     ball: {
       radius: 0.11,

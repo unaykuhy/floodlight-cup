@@ -425,19 +425,36 @@
     const br = cam.worldToScreen(HALF_L, HALF_W);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (const [sx, sy] of [[tl.x - 80, tl.y - 120], [br.x + 80, tl.y - 120], [tl.x - 80, br.y + 100], [br.x + 80, br.y + 100]]) {
-      const g = ctx.createRadialGradient(sx, sy, 10, sx, sy, 420);
-      g.addColorStop(0, 'rgba(255,250,225,0.10)');
+
+    // Four floodlight beams falling from the top of the frame onto the grass.
+    // A vertical gradient keeps the beam faint where it meets the pitch and
+    // brightest at its source, the way a lit haze reads at night.
+    const beamTop = tl.y - Math.max(40, tl.y * 0.15);
+    const beamBottom = br.y + 120;
+    const xs = [tl.x + (br.x - tl.x) * 0.08, tl.x + (br.x - tl.x) * 0.38, tl.x + (br.x - tl.x) * 0.62, tl.x + (br.x - tl.x) * 0.92];
+    for (let i = 0; i < xs.length; i++) {
+      const sx = xs[i];
+      const sway = Math.sin(time * 0.4 + i * 1.7) * 6;
+      const g = ctx.createLinearGradient(0, beamTop, 0, beamBottom);
+      g.addColorStop(0, 'rgba(255,250,225,0.13)');
+      g.addColorStop(0.45, 'rgba(255,250,225,0.05)');
       g.addColorStop(1, 'rgba(255,250,225,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(sx - 30, sy);
-      ctx.lineTo(sx + 30, sy);
-      ctx.lineTo(sx + 180, sy + 500);
-      ctx.lineTo(sx - 180, sy + 500);
+      ctx.moveTo(sx - 26 + sway, beamTop);
+      ctx.lineTo(sx + 26 + sway, beamTop);
+      ctx.lineTo(sx + 210, beamBottom);
+      ctx.lineTo(sx - 210, beamBottom);
       ctx.closePath();
       ctx.fill();
     }
+
+    // A warm pool where the beams meet the middle of the pitch.
+    const pool = ctx.createRadialGradient(V.width / 2, (tl.y + br.y) / 2, 40, V.width / 2, (tl.y + br.y) / 2, V.width * 0.62);
+    pool.addColorStop(0, 'rgba(255,248,220,0.07)');
+    pool.addColorStop(1, 'rgba(255,248,220,0)');
+    ctx.fillStyle = pool;
+    ctx.fillRect(tl.x - 200, tl.y - 100, (br.x - tl.x) + 400, (br.y - tl.y) + 200);
     ctx.restore();
 
     // Vignette.

@@ -78,7 +78,7 @@ from the deterministic scenes the game builds for `?shot=play`, `?shot=goal`,
 ## Limitations
 
 - Arcade rules: no offside, and fouls are judged by the referee's own heuristics.
-- Single-machine play only: the AI opponent, or two players sharing one keyboard.
+- Single-machine play only: you against the AI, on one keyboard and mouse.
 - Everything is drawn and synthesized at run time; there are no recorded assets.
 
 ---

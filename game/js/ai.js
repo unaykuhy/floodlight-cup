@@ -318,9 +318,11 @@
       const sprint = d > 4.5 && (b.mode === 'press' || b.mode === 'chase' || teamHasBall);
       p.aiCmd = { move, sprint, slide: false, dive: false };
 
-      // Tackle the carrier when close: slide sometimes, stand otherwise.
-      if (owner && owner.team !== team && d < 1.6 && p.cooldown <= 0 && FC.Player.canAct(p)) {
-        if (decide && match.rng() < 0.25 * level.pressAggro) {
+      // Tackle the carrier when close. Only one committed slide per team at a
+      // time, or a crowd of defenders all ends up on the floor at once.
+      const teammateSliding = squad.some((q) => q.slideTime > 0 || q.recovery > 0);
+      if (owner && owner.team !== team && !teammateSliding && d < 1.6 && p.cooldown <= 0 && FC.Player.canAct(p)) {
+        if (decide && match.rng() < 0.2 * level.pressAggro) {
           FC.Player.startSlide(p, U.norm({ x: ball.x - p.x, y: ball.y - p.y }));
         }
       }

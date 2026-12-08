@@ -17,6 +17,8 @@
     speed: params.has('speed') ? Math.max(0.25, Math.min(60, parseFloat(params.get('speed')))) : 1,
     shot: params.get('shot') || null,
     selftest: params.get('selftest') === '1',
+    soakMatches: params.has('soak') ? Math.max(1, Math.min(200, parseInt(params.get('soak'), 10) || 10)) : 10,
+    soakDifficulty: params.get('diff') || 'Normal',
     team: params.get('team'),
     cam: params.has('cam') ? parseInt(params.get('cam'), 10) : null,
   };
@@ -42,6 +44,18 @@
   };
 
   // ---------------------------------------------------------------- canvas ---
+  // The backing store is the logical 1280x720 space times a render scale. The
+  // scale starts at CSS size x device pixel ratio (capped at 2x) and the frame
+  // loop lowers it when the machine cannot keep 60 FPS, then raises it back
+  // when there is headroom again.
+  function applyScale(scale) {
+    const c = app.canvas;
+    app.scale = scale;
+    c.width = Math.round(V.width * scale);
+    c.height = Math.round(V.height * scale);
+    app.ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
   function resize() {
     const c = app.canvas;
     const winW = window.innerWidth, winH = window.innerHeight;
@@ -52,12 +66,44 @@
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     // Render at the CSS size times the device pixel ratio (capped at 2x the
     // logical size for fill rate), drawing in the fixed 1280x720 logical space.
-    app.scale = Math.min(2, (w * dpr) / V.width);
+    app.targetScale = Math.min(2, (w * dpr) / V.width);
+    applyScale(Math.max(FC.config.perf.minScale, Math.min(app.targetScale, app.scale || app.targetScale)));
     c.style.width = w + 'px';
     c.style.height = h + 'px';
-    c.width = Math.round(V.width * app.scale);
-    c.height = Math.round(V.height * app.scale);
-    app.ctx.setTransform(app.scale, 0, 0, app.scale, 0, 0);
+  }
+
+  // Measure the frame time over a window and trade resolution for smoothness
+  // when it is consistently slow, or take the resolution back when it is fast.
+  // The wide gap between the two thresholds keeps it from oscillating; a
+  // single hitch is ignored, and a slow machine still probes upward now and
+  // then so a short dip never costs the resolution for good.
+  const perf = { frames: 0, time: 0, fps: 60, probeIn: 0 };
+  function adaptQuality(raw) {
+    const P = FC.config.perf;
+    perf.frames++;
+    perf.time += Math.min(raw, P.hitchMs / 1000);
+    if (perf.frames < P.windowFrames) return;
+    const avg = perf.time / perf.frames;
+    const windowSeconds = perf.time;
+    perf.fps = 1 / avg;
+    perf.frames = 0; perf.time = 0;
+    if (app.frozen || !app.inMatch) return;
+    if (avg * 1000 > P.downMs && app.scale > P.minScale) {
+      applyScale(Math.max(P.minScale, app.scale * P.downFactor));
+      perf.probeIn = P.probeSeconds;
+    } else if (app.scale < app.targetScale) {
+      if (avg * 1000 < P.upMs) {
+        applyScale(Math.min(app.targetScale, app.scale * P.upFactor));
+      } else {
+        perf.probeIn -= windowSeconds;
+        if (perf.probeIn <= 0) {
+          applyScale(Math.min(app.targetScale, app.scale * P.upFactor));
+          perf.probeIn = P.probeSeconds;
+        }
+      }
+    } else {
+      perf.probeIn = P.probeSeconds;
+    }
   }
 
   // ------------------------------------------------------------- match flow ---
@@ -310,6 +356,7 @@
     lastTs = ts;
     if (!isFinite(raw) || raw < 0) raw = 0;
     raw = Math.min(raw, SIM.maxFrameDelta);
+    adaptQuality(raw);
 
     const dt = SIM.dt;
 
@@ -431,7 +478,7 @@
     });
 
     if (query.selftest) {
-      const report = FC.selftest.run(10, 'Normal');
+      const report = FC.selftest.run(query.soakMatches, query.soakDifficulty);
       app.soakReport = report;
       console.log('[soak]', report.passed + '/' + report.count + ' passed');
       for (const r of report.results) {
