@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Floodlight Cup</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #07090d; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #game { display: block; background: #07090d; touch-action: none; outline: none; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="game" tabindex="0" aria-label="Floodlight Cup: a night-match arcade soccer game. Move with WASD or the arrow keys, pass with J, shoot with K, lob with L, switch players with Q."></canvas></div>
+<p id="status" role="status" aria-live="polite"></p>
+<script src="js/config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/teams_data.js"></script>
+<script src="js/team.js"></script>
+<script src="js/input.js"></script>
+<script src="js/pitch.js"></script>
+<script src="js/ball.js"></script>
+<script src="js/player.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/referee.js"></script>
+<script src="js/match.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/replay.js"></script>
+<script src="js/render_pitch.js"></script>
+<script src="js/render_actors.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/selftest.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
